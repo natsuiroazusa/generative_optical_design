@@ -3,7 +3,7 @@
 Design of spherical camera lenses with a GPU ray tracer, a rule set for buildable full-frame lenses, a
 Levenberg-Marquardt polish, and a transformer diffusion model that proposes lenses for a spec.
 
-![A 105 mm f/2 eight-element lens from the examples](examples/lens_105mm_f2_8el.png)
+![A 45 mm f/1.8 six-element lens from the examples](examples/lens_45mm_f1.8_6el.png)
 
 ## What it does
 
@@ -38,7 +38,7 @@ From Python:
 
 ```python
 from lens import api
-lens = api.load('examples/lens_105mm_f2_8el.json')
+lens = api.load('examples/lens_45mm_f1.8_6el.json')
 report = api.check(lens)                 # dict: level, checks with values and limits, failed rules, geometry
 api.draw(lens, 'lens.png')
 print(lens.prescription())               # back to a prescription (mm)

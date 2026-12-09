@@ -48,7 +48,7 @@ def draw_section(ax, F, X, G, t, S, pupils, title=None, lw=0.6, ray_lw=0.45):
         ax.fill_betweenx(y, zf, zb, color='#dfe9f3', lw=0, zorder=1)
         ax.plot(zf, y, color='0.25', lw=lw, zorder=2); ax.plot(zb, y, color='0.25', lw=lw, zorder=2)
         ax.plot([zf[0], zb[0]], [y[0], y[0]], color='0.25', lw=lw, zorder=2); ax.plot([zf[-1], zb[-1]], [y[-1], y[-1]], color='0.25', lw=lw, zorder=2)
-    hs = Hs[stop]; Hmax = Hs.max() * 1.05
+    hs = Hs[stop]; Hmax = max(Hs.max(), float(S[0]) * np.tan(np.deg2rad(hf))) * 1.05   # room for the image height too
     ax.plot([zs[stop]] * 2, [hs, Hmax * 1.1], color='k', lw=1.0, zorder=3); ax.plot([zs[stop]] * 2, [-Hmax * 1.1, -hs], color='k', lw=1.0, zorder=3)
     for frac, paths in allp.items():
         for p in paths:

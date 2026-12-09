@@ -1,0 +1,58 @@
+{
+ "name": "45 mm f/1.8, 6 elements (example)",
+ "focal_length": 45.0,
+ "f_number": 1.7999999523162842,
+ "half_field_deg": 25.672,
+ "back_focus_min": 15.0,
+ "back_focus_max": null,
+ "layout": "A | B C D E F",
+ "sequence": [
+  {
+   "radius_front": 31.7012,
+   "radius_back": -454.7359,
+   "thickness": 5.1076,
+   "glass": "N-LAK9",
+   "air_after": 4.0548
+  },
+  {
+   "stop": true,
+   "air_after": 2.3035
+  },
+  {
+   "radius_front": -27.4951,
+   "radius_back": 55.8957,
+   "thickness": 2.7424,
+   "glass": "N-SF4",
+   "air_after": 3.2569
+  },
+  {
+   "radius_front": -255.7872,
+   "radius_back": -38.4937,
+   "thickness": 4.1432,
+   "glass": "N-LAF2",
+   "air_after": 2.6913
+  },
+  {
+   "radius_front": 76.262,
+   "radius_back": -37.453,
+   "thickness": 6.1193,
+   "glass": "N-LAK9",
+   "air_after": 2.0166
+  },
+  {
+   "radius_front": 185.2044,
+   "radius_back": -399.7314,
+   "thickness": 4.5831,
+   "glass": "N-LASF45",
+   "air_after": 9.4057
+  },
+  {
+   "radius_front": -25.8749,
+   "radius_back": -1772.8226,
+   "thickness": 0.8626,
+   "glass": "N-BASF2"
+  }
+ ],
+ "back_focus": 15.579,
+ "history": "Found by the 6-element search (lookjob9) and refined; re-polished for the lj14r rules (last element thickened from 0.82 to 0.86 mm to meet the diameter-to-thickness rule)."
+}
