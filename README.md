@@ -99,4 +99,4 @@ Glass data: SCHOTT optical glass catalogue. The calibration of the manufacturing
 reconstructed by Bill Claff's Optical Bench (photonstophotos.net); those prescriptions are not redistributed here.
 Much of the code was written with AI coding assistants; the problem choices and the physics are the author's.
 
-License: not chosen yet.
+License: MIT (see LICENSE).
