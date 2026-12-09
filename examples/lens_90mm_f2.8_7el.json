@@ -1,0 +1,64 @@
+{
+ "name": "90 mm f/2.8, 7 elements (example)",
+ "focal_length": 90.0,
+ "f_number": 2.8,
+ "half_field_deg": 13.5138,
+ "back_focus_min": 38.0,
+ "back_focus_max": null,
+ "layout": "A BCD | E F G",
+ "sequence": [
+  {
+   "radius_front": 47.2631,
+   "radius_back": 1018.1738,
+   "thickness": 10.2362,
+   "glass": "N-LAK9",
+   "air_after": 3.0937
+  },
+  {
+   "radius_front": 26.1861,
+   "radius_back": -319.3873,
+   "thickness": 9.4955,
+   "glass": "N-BALF4",
+   "cemented_to_next": true
+  },
+  {
+   "radius_front": -319.3873,
+   "radius_back": 36.8839,
+   "thickness": 1.4361,
+   "glass": "N-SF14",
+   "cemented_to_next": true
+  },
+  {
+   "radius_front": 36.8839,
+   "radius_back": 18.2692,
+   "thickness": 2.6684,
+   "glass": "N-LAF2",
+   "air_after": 2.6306
+  },
+  {
+   "stop": true,
+   "air_after": 0.8695
+  },
+  {
+   "radius_front": -49.9846,
+   "radius_back": 204.244,
+   "thickness": 7.3889,
+   "glass": "N-BASF64",
+   "air_after": 4.2744
+  },
+  {
+   "radius_front": 90.9073,
+   "radius_back": -86.7507,
+   "thickness": 6.7781,
+   "glass": "N-LAF2",
+   "air_after": 2.1441
+  },
+  {
+   "radius_front": -3515.0469,
+   "radius_back": -110.4901,
+   "thickness": 5.2703,
+   "glass": "N-BASF64"
+  }
+ ],
+ "back_focus": 46.1476
+}
