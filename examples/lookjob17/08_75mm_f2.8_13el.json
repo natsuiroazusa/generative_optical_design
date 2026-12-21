@@ -1,0 +1,108 @@
+{
+ "name": "lookjob17 test pick 8: best headroom, f/2.8 or faster",
+ "focal_length": 75.0,
+ "f_number": 2.8,
+ "half_field_deg": 16.087560653686523,
+ "back_focus_min": 25.0,
+ "back_focus_max": 38.0,
+ "sequence": [
+  {
+   "radius_front": 53.765,
+   "radius_back": 94.195,
+   "thickness": 2.6266,
+   "glass": "N-LAK8",
+   "air_after": 0.1489
+  },
+  {
+   "radius_front": 65.6958,
+   "radius_back": 126.5349,
+   "thickness": 2.375,
+   "glass": "N-LAK33A",
+   "air_after": 1.6334
+  },
+  {
+   "radius_front": -384.5651,
+   "radius_back": 201.5566,
+   "thickness": 1.38,
+   "glass": "N-SF15",
+   "air_after": 7.2713
+  },
+  {
+   "radius_front": 62.6352,
+   "radius_back": 36.7382,
+   "thickness": 1.9382,
+   "glass": "N-SF56",
+   "cemented_to_next": true
+  },
+  {
+   "radius_front": 36.7382,
+   "radius_back": 154.1716,
+   "thickness": 2.8086,
+   "glass": "N-BAF51",
+   "air_after": 2.0143
+  },
+  {
+   "radius_front": -193.4148,
+   "radius_back": 445.852,
+   "thickness": 1.3786,
+   "glass": "N-LAF2",
+   "air_after": 8.2959
+  },
+  {
+   "stop": true,
+   "air_after": 5.2564
+  },
+  {
+   "radius_front": -374.9268,
+   "radius_back": 2307.5964,
+   "thickness": 1.3608,
+   "glass": "N-LAK14",
+   "air_after": 1.595
+  },
+  {
+   "radius_front": -263.7987,
+   "radius_back": 3005.8054,
+   "thickness": 1.3704,
+   "glass": "N-K5",
+   "air_after": 2.2339
+  },
+  {
+   "radius_front": 130.8695,
+   "radius_back": -49.6447,
+   "thickness": 4.4496,
+   "glass": "N-LASF43",
+   "cemented_to_next": true
+  },
+  {
+   "radius_front": -49.6447,
+   "radius_back": -494.7246,
+   "thickness": 1.3873,
+   "glass": "N-KZFS8",
+   "air_after": 0.1893
+  },
+  {
+   "radius_front": 319.6775,
+   "radius_back": 21.4864,
+   "thickness": 1.3806,
+   "glass": "F2",
+   "cemented_to_next": true
+  },
+  {
+   "radius_front": 21.4864,
+   "radius_back": -126.3333,
+   "thickness": 9.0411,
+   "glass": "N-LAF21",
+   "air_after": 12.032
+  },
+  {
+   "radius_front": -24.1795,
+   "radius_back": -121.2547,
+   "thickness": 1.3775,
+   "glass": "N-BAK1"
+  }
+ ],
+ "back_focus": 25.0243,
+ "layout": "A B C DE F | G H IJ KL M",
+ "label": "best headroom, f/2.8 or faster",
+ "headroom": 1.8268173842344961
+}

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lens design</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div class="brand">Lens design</div>
+  <button id="btnLibrary" class="primary">Open lens…</button>
+  <nav id="tabs" class="tabs"><button data-page="design" class="on">Design</button><button data-page="aber">Aberrations</button><button data-page="near">Near focus</button><button data-page="bokeh">Bokeh</button><button data-page="gen">Generate</button><button data-page="about">Methods</button></nav>
+  <div id="specChips" class="chips"></div>
+  <div class="spacer"></div>
+  <button id="btnUndo" title="Undo (Cmd/Ctrl-Z)">↶ Undo</button>
+  <button id="btnRedo" title="Redo (Shift-Cmd/Ctrl-Z)">↷ Redo</button>
+  <button id="btnOpenFile" title="Open a lens: the GUI's own .json, or a Zemax OpticStudio .zmx file">Load file</button>
+  <button id="btnSave" title="Download the prescription as JSON">Save</button>
+  <select id="exportFmt" title="Export for your own tools"><option value="">Export…</option><option value="zmx">Zemax (.zmx)</option><option value="seq">CODE V (.seq)</option><option value="txt">Plain table (.txt)</option></select>
+  <input type="file" id="fileInput" accept=".json,.zmx,.ZMX,.zda,.ZDA,.zar,.ZAR" hidden>
+</header>
+
+<main id="page-design" class="page">
+  <section class="col left">
+    <div class="card" id="cardSection">
+      <div class="cardhead"><h2>Lens</h2><span class="hint">click an element to edit it · red outline = not a sound form</span>
+        <div class="spacer"></div><label class="toggle"><input type="checkbox" id="showRays" checked> rays</label></div>
+      <svg id="section" class="section"></svg>
+      <div id="elemBar" class="elembar hidden"></div>
+    </div>
+
+    <div class="card" id="cardMTF">
+      <div class="cardhead"><h2>Field MTF</h2><span class="hint">contrast vs image height · solid tangential, dashed sagittal · grey = before the last change</span></div>
+      <svg id="mtf" class="mtf"></svg>
+    </div>
+
+    <div class="card" id="cardSpots">
+      <div class="cardhead"><h2>Spots</h2><span class="hint">drag a curve to reshape the spot: solid = visible shape (where the densest 80% of the light lies, flares and wings included), dashed = boundary (99% of the light inside it, every direction)</span></div>
+      <div id="spots" class="spots"></div>
+      <div class="dragopts">
+        <label class="toggle"><input type="checkbox" id="follow" checked> neighbouring fields follow</label>
+        <label class="toggle">others hold <input type="range" id="hold" min="-1" max="1" step="0.1" value="0" style="width:80px;vertical-align:middle"> <span id="holdVal">1.0x</span></label>
+        <span class="lockhead">hold steady:</span>
+        <span id="locks"></span>
+        <span id="dragMsg" class="dragmsg"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="col right">
+    <div class="card" id="cardMoves">
+      <div class="cardhead"><h2>Let the design move</h2><select id="netSel" class="hidden" title="which trained network the network engine and Generate use"></select><span id="engineInfo" class="hint"></span></div>
+      <div class="moverow">
+        <button id="btnPolish">Polish</button>
+        <span class="hint">same layout and glass: bends, spaces, thicknesses, focus</span>
+      </div>
+      <div class="taurow">
+        <label for="tau">freedom τ</label>
+        <input type="range" id="tau" min="0" max="1" step="0.05" value="0.4">
+        <span id="tauVal" class="tauval"></span>
+      </div>
+      <div class="taulabels"><span>nudge the bends</span><span>one structure move</span><span>bigger restructuring</span></div>
+      <div class="moverow">
+        <select id="engine"><option value="exact">Exact search</option><option value="aimed">Aimed moves (third order)</option><option value="model">Network</option></select>
+        <button id="btnExplore" class="primary">Explore</button>
+        <label class="toggle"><input type="checkbox" id="autoPolish" checked> polish after my edits</label>
+      </div>
+      <div class="moverow">
+        <label>f-number <input id="newFno" type="number" step="0.1" min="0.9" max="22" style="width:64px"></label>
+        <button id="btnRespec">Change f-number</button>
+        <span class="hint">opens up or stops down in eighth stops, polishing at each</span>
+      </div>
+      <div class="moverow">
+        <label>back focus at least <input id="bfMin" type="number" step="0.5" min="0" style="width:64px"> mm</label>
+        <label>at most <input id="bfMax" type="number" step="0.5" min="0" placeholder="none" style="width:64px"> mm</label>
+        <button id="btnBf">Set back focus</button>
+        <span class="hint">paraxial back focus window; judged by the bar and held by the polish (blank = no upper limit)</span>
+      </div>
+      <div id="cands" class="cands"></div>
+    </div>
+
+    <div class="card" id="cardHealth">
+      <div class="cardhead"><h2>Quality and soundness</h2><div class="spacer"></div><button id="btnBar" class="small">Bar check (package, lj17)</button></div>
+      <div id="verdict" class="verdict"></div>
+      <div id="metrics" class="metrics"></div>
+      <div id="flags" class="flags"></div>
+      <div id="barResult" class="barresult"></div>
+    </div>
+
+    <div class="card" id="cardNotes">
+      <div class="cardhead"><h2>Notes on this lens</h2><span class="hint">for the reviewer: what looks wrong, what you would change; saved on this computer with the lens</span></div>
+      <textarea id="noteText" rows="4" placeholder="e.g. element 3 is far too thick for its diameter; the corner relies on vignetting…"></textarea>
+      <div class="moverow"><input id="noteWho" placeholder="your name (optional)" style="width:160px"><button id="btnNote" class="small">Save note</button>
+        <a href="/api/notes.md" target="_blank" class="hint">all notes (Markdown)</a><span id="noteMsg" class="hint"></span></div>
+    </div>
+
+    <div class="card" id="cardAberr">
+      <div class="cardhead"><h2>Aberrations by element</h2><span class="hint">third order, µm at the image; your priority order top to bottom</span></div>
+      <div id="aberr"></div>
+    </div>
+
+    <div class="card" id="cardPresc">
+      <div class="cardhead"><h2>Prescription</h2><span class="hint">mm · edit any number</span></div>
+      <div id="presc"></div>
+    </div>
+  </section>
+</main>
+
+
+<div id="page-aber" class="page pagegrid hidden">
+  <div class="card"><div class="cardhead"><h2>1 · Spherical aberration</h2><span class="hint">longitudinal, axis: where each pupil zone focuses (µm from the paraxial d focus); one curve per colour = spherochromatism</span></div><svg id="chLSA" class="chart"></svg><div id="txtLSA" class="hint"></div></div>
+  <div class="card"><div class="cardhead"><h2>2 · Axial colour</h2><span class="hint">paraxial focus vs wavelength (µm from d): the secondary spectrum</span></div><svg id="chSec" class="chart"></svg><div id="txtSec" class="hint"></div></div>
+  <div class="card wide"><div class="cardhead"><h2>3 · Coma (ray fans)</h2><span class="hint">transverse ray error vs pupil position (µm from the d chief ray, at the current focus, through the bar's pupils); left tangential, right sagittal</span></div><div id="fans" class="fans"></div></div>
+  <div class="card"><div class="cardhead"><h2>4 · Astigmatism and field curvature</h2><span class="hint">tangential and sagittal focus vs image height (µm from the paraxial plane; dotted = current focus)</span></div><svg id="chAst" class="chart"></svg><div id="txtAst" class="hint"></div></div>
+  <div class="card"><div class="cardhead"><h2>5 · Lateral colour</h2><span class="hint">chief-ray height of F, C, g minus d vs image height (µm, full-frame scale)</span></div><svg id="chLat" class="chart"></svg><div id="txtLat" class="hint"></div></div>
+  <div class="card"><div class="cardhead"><h2>6 · Distortion</h2><span class="hint">% vs image height</span></div><svg id="chDist" class="chart"></svg><div id="txtDist" class="hint"></div></div>
+  <div class="card"><div class="cardhead"><h2>Vignetting</h2><span class="hint">relative illumination through the lens's own apertures (EV); pupil left = mechanical vignetting alone</span></div><svg id="chVig" class="chart"></svg><div id="foot" class="foot"></div><div id="txtVig" class="hint"></div></div>
+  <div class="card"><div class="cardhead"><h2>Third-order sums</h2><span class="hint">µm at the image, your priority order</span></div><div id="seidelSums"></div></div>
+</div>
+
+<div id="page-near" class="page pagegrid hidden">
+  <div class="card"><div class="cardhead"><h2>Through-focus MTF</h2><span class="hint">contrast vs sensor position · solid tangential, dashed sagittal · colours = axis, 0.7 field, corner</span>
+    <div class="spacer"></div><select id="tfFreq"><option value="0">10 lp/mm</option><option value="1" selected>20 lp/mm</option><option value="2">40 lp/mm</option></select></div><svg id="chTF" class="chart"></svg><div id="txtTF" class="hint"></div></div>
+  <div class="card"><div class="cardhead"><h2>Field MTF at a defocus</h2><span class="hint">contrast vs image height at the chosen sensor position</span></div>
+    <div class="moverow"><label>defocus <input type="range" id="nfPlane" min="0" max="8" step="1" value="4"></label><span id="nfPlaneVal" class="hint"></span></div><svg id="chNF" class="chart"></svg></div>
+  <div class="card wide"><div class="cardhead"><h2>Point images near focus</h2><span class="hint">rows = field, columns = sensor position (− = in front of focus, + = behind); green d, blue F, red C; one scale for all</span></div><div id="nfGrid" class="psfgrid"></div></div>
+</div>
+
+<div id="page-bokeh" class="page pagegrid hidden">
+  <div class="card wide"><div class="cardhead"><h2>Bokeh</h2><span class="hint">out-of-focus points through the lens's own apertures, lens at infinity focus with the sensor moved: back = background (behind the subject), front = foreground; one brightness scale</span></div>
+    <div class="moverow"><label>blur disc <input type="range" id="bkBlur" min="1" max="10" step="0.5" value="4"></label><span id="bkBlurVal" class="hint"></span><button id="btnBokeh" class="small">Render</button></div>
+    <div id="bkGrid" class="bkgrid"></div><div id="txtBk" class="hint"></div></div>
+  <div class="card"><div class="cardhead"><h2>Disc profile, axis</h2><span class="hint">brightness across the disc (d light, 1 = mean): a bright rim looks busy, a soft edge smooth</span></div><svg id="chBk" class="chart"></svg></div>
+</div>
+
+<div id="page-gen" class="page pagegrid hidden">
+  <div class="card wide"><div class="cardhead"><h2>Generate from a spec</h2><select id="netSel2" class="hidden" title="which trained network generates"></select><span id="genNet" class="hint"></span></div>
+    <div class="moverow">
+      <label>focal length <input id="gf" type="number" value="50" step="1" style="width:64px"> mm</label>
+      <label>f/<input id="gn" type="number" value="2" step="0.1" style="width:54px"></label>
+      <label>back focus <input id="gbf0" type="number" value="20" step="0.5" style="width:52px"> to <input id="gbf1" type="number" placeholder="any" step="0.5" style="width:52px"> mm</label>
+      <label>elements <select id="gN"><option value="">best for this spec (tries each element count the network covers, then the best)</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option></select></label>
+      <label>layouts <input id="gnl" type="number" value="3" min="1" max="8" style="width:44px"></label>
+      <label>or type them <input id="gl" placeholder="blank = picked for this spec; or e.g. A B | C DE F; A B C | D E" style="width:300px"></label>
+      <label>per layout <input id="gk" type="number" value="4" min="1" max="12" style="width:48px"></label>
+      <label class="toggle"><input type="checkbox" id="gfin" checked> also show each after the search's own finish (pre-opt + 30-step polish, as the model's test did)</label>
+      <label class="toggle"><input type="checkbox" id="gpol"> and after the GUI's 15-step exact polish</label>
+      <button id="btnGen" class="primary">Generate</button>
+    </div>
+    <div id="genRange" class="hint"></div>
+    <div id="genSum" class="hint"></div>
+    <div id="genGrid" class="gengrid"></div>
+  </div>
+</div>
+
+<div id="page-about" class="page about hidden">
+  <div class="card"><div id="aboutText"></div></div>
+</div>
+
+<footer id="status"><span id="statusText">ready</span><div id="progress"><div id="progressBar"></div></div><button id="btnCancel" class="small hidden">Cancel</button></footer>
+
+<div id="drawer" class="drawer hidden">
+  <div class="drawerbox">
+    <div class="cardhead"><h2>Open a lens</h2><div class="spacer"></div><button id="btnCloseDrawer">✕</button></div>
+    <div class="specform">
+      <b>New from a spec</b>
+      <label>focal length <input id="sf" type="number" value="50" step="1"> mm</label>
+      <label>f/<input id="sn" type="number" value="2" step="0.1"></label>
+      <label>elements <input id="se" type="number" value="" placeholder="any" min="3" max="14"></label>
+      <label>layout <input id="sl" type="text" placeholder="e.g. A B | C DE F"></label>
+      <button id="btnFromSpec" class="primary">Start</button>
+      <span class="hint">starts from the closest library lens, scaled; the network proposes one when connected</span>
+    </div>
+    <input id="libSearch" placeholder="filter: 35 mm, f/2, 6 el, ABC…" class="search">
+    <div id="libList" class="liblist"></div>
+  </div>
+</div>
+<script src="/static/app.js"></script>
+<script src="/static/pages.js"></script>
+<script src="/static/review.js"></script>
+</body>
+</html>

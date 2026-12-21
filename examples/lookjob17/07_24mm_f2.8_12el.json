@@ -1,0 +1,101 @@
+{
+ "name": "lookjob17 test pick 7: widest angle",
+ "focal_length": 24.0,
+ "f_number": 2.8,
+ "half_field_deg": 42.026756286621094,
+ "back_focus_min": 20.0,
+ "back_focus_max": 25.0,
+ "sequence": [
+  {
+   "radius_front": 72.0698,
+   "radius_back": 37.5092,
+   "thickness": 2.0801,
+   "glass": "N-BASF2",
+   "air_after": 16.5869
+  },
+  {
+   "radius_front": 63.0039,
+   "radius_back": 29.3863,
+   "thickness": 1.2161,
+   "glass": "SF2",
+   "air_after": 33.0765
+  },
+  {
+   "radius_front": 37.2328,
+   "radius_back": 102.479,
+   "thickness": 2.0725,
+   "glass": "N-SK15",
+   "air_after": 0.1285
+  },
+  {
+   "radius_front": 29.0627,
+   "radius_back": 95.5174,
+   "thickness": 2.7277,
+   "glass": "N-LAF21",
+   "air_after": 1.62
+  },
+  {
+   "radius_front": 202.5756,
+   "radius_back": -184.4435,
+   "thickness": 1.4838,
+   "glass": "N-BAF51",
+   "air_after": 4.8635
+  },
+  {
+   "stop": true,
+   "air_after": 4.5258
+  },
+  {
+   "radius_front": -13.064,
+   "radius_back": 32.8515,
+   "thickness": 1.7484,
+   "glass": "N-BASF2",
+   "cemented_to_next": true
+  },
+  {
+   "radius_front": 32.8515,
+   "radius_back": -15.1666,
+   "thickness": 4.2787,
+   "glass": "N-SK11",
+   "air_after": 0.1386
+  },
+  {
+   "radius_front": -512.6585,
+   "radius_back": -93.4675,
+   "thickness": 1.474,
+   "glass": "N-LAF33",
+   "cemented_to_next": true
+  },
+  {
+   "radius_front": -93.4675,
+   "radius_back": -22.926,
+   "thickness": 2.8317,
+   "glass": "N-PSK53A",
+   "air_after": 0.1562
+  },
+  {
+   "radius_front": 63.821,
+   "radius_back": -58.9565,
+   "thickness": 2.7268,
+   "glass": "N-LAK7",
+   "air_after": 2.599
+  },
+  {
+   "radius_front": -16.8841,
+   "radius_back": -1693.2604,
+   "thickness": 1.028,
+   "glass": "N-SF10",
+   "cemented_to_next": true
+  },
+  {
+   "radius_front": -1693.2604,
+   "radius_back": 83.7649,
+   "thickness": 0.957,
+   "glass": "N-BAK2"
+  }
+ ],
+ "back_focus": 20.2582,
+ "layout": "A B C D E | FG HI J KL",
+ "label": "widest angle",
+ "headroom": 1.1797519078241263
+}

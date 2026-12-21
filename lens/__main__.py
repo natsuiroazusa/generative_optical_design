@@ -50,7 +50,7 @@ def main(argv=None):
         print(f"{args.n} starts ({'network ' + args.network if args.network else 'random'}): " + ', '.join(f'{v} {k}' for k, v in counts.items()))
         for i, (lz, rep) in enumerate(res[:args.keep]):
             base = os.path.join(args.out, f'candidate_{i + 1}'); json.dump(lz.prescription() | dict(level=rep['level']), open(base + '.json', 'w'), indent=1)
-            api.draw(lz, base + '.png'); print(f"{base}.json  {rep['level']}, headroom {rep['mtf_headroom']:.2f}, {lz.layout}")
+            pic = _draw(api, lz, base + '.png'); print(f"{base}.json{pic}  {rep['level']}, headroom {rep['mtf_headroom']:.2f}, {lz.layout}")
     elif args.cmd == 'layouts':
         for i, nm in enumerate(api.layouts(args.N)): print(i, nm)
     elif args.cmd == 'glasses':
@@ -58,6 +58,15 @@ def main(argv=None):
         for i, g in enumerate(TG.CAT):
             if args.text.upper() in g['name'].upper():
                 print(f"{g['name']:12s} nd {g['nd']:.5f}  vd {g['vd']:5.1f}  price {g['price']:.1f}{'   (not in the search set)' if TG.CUT[i] else ''}")
+
+
+def _draw(api, lz, path):
+    """The lens picture where matplotlib is installed (pip install "lens[plot]"); the JSON is written either way."""
+    try:
+        import matplotlib  # noqa: F401
+    except ImportError:
+        return ' (no picture: matplotlib not installed)'
+    api.draw(lz, path); return ' + .png'
 
 
 if __name__ == '__main__':

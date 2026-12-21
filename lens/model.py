@@ -13,17 +13,23 @@ Pass criteria ("bar", set_bar()): 'old' = lookjob6-8, exactly; 'cal' = calibrate
 (Dec 2026): vignetting allowed (0.7 field pupil 0.75 tall; corner 0.45 tall x 0.8 wide; used for the MTF, the ray-pass
 check and the lens diameters), ray heights x1.00, glass edge >= 0.5 mm, centre >= 0.8 mm, air may touch, length <= 2.5f,
 thickest element <= 0.4f; core6 reads the colour and distortion limits from the same bar (no axial-colour limit)."""
-import itertools, numpy as np, torch
+import os, itertools, numpy as np, torch
 from lens import glass as TG
+from lens import aberr as _AB
 from lens.rt import paraxial, efl_bfl, trace
 DEV = TG.DEV; N = 6; NV = 4 * N + 1; NV6 = NV; NMARG = 22
 CV, TH0, GAP0, SA, SB = 2 * N, 2 * N, 3 * N, 4 * N - 1, 4 * N   # curvatures 0..2N-1, thicknesses, gaps, stop distances
 LET = 'ABCDEFGH'[:N]
 # lookjob6 physical rules (added after lookjob5 let virtual images, slab-thick elements and idle elements through)
-BF_MIN_MM = 15.0      # back focus: last lens surface to image, at least this (mm)
+BF_MIN_MM = float(os.environ.get('LENS_BF_MIN', 20.0))   # back focus: last lens surface to image, at least this (mm); owner 2026-12-20: 20 from lookjob17 on
 TRACK_MAX_F = 2.0     # first surface (stop included) to image, at most this many focal lengths
 THICK_MAX_F = 0.3     # no element thicker (centre) than this many focal lengths
 POWER_MIN = 0.15      # every element's own power in air at least this fraction of the system power
+# lookjob16 form: element centre thickness / clear diameter, against the real lenses' medians for that sign of power
+# (real13, this model's clear apertures: positive 0.167, negative 0.084). tix = mean over elements of ln(ratio / median):
+# 0 = as thick as a typical real lens; real lenses' 95th percentile 0.60. Ours (lookjob15 good) median 0.69, i.e. 2x.
+TIX_MED = (0.167, 0.084); TIX_P95 = 0.60
+ABERR_ON = True   # lookjob16: criteria.polish turns the aberration profile off while it iterates (+40% evaluate time, unused there)
 # pass criteria. pupil7 / corner = (meridional, sagittal) pupil scale at 0.7 field / full field; hfac = ray-height factor
 # for lens diameters; lim = mm limits; dist = |distortion| limit (fraction); lat = lateral colour (um, full-frame
 # equivalent); ax = paraxial axial colour (DOF units) or None for no limit. Keys of dist/lat/ax: 'strict' (good), 'look'.
@@ -108,6 +114,149 @@ _LIM14 = dict(glass_centre=0.6, glass_edge=0.3, air=0.0)
 _MANUF14 = dict(steep=0.85, steep_own=True, edge=0.3, land=0.0, dt=35.0, dt_centre=True, front_free=True)
 BARS['lj14'] = dict(BARS['lj11'], lim=_LIM14, flats=True, manuf=_MANUF14)
 BARS['lj14r'] = dict(BARS['lj13'], lim=_LIM14, flats=True, manuf=_MANUF14)
+# lj15 (author, Dec 2026: the free-layout search's picks 'won't pass a physical check'): build floors. lj14's limits sit at
+# the extremes of real lenses (so that real lenses pass), and the polish drives a design onto several of them at once: the
+# search's 90 mm f/2.8 pick had 0.5 mm of air at the stop (no room for an iris), its 45 mm f/1.8 pick 1.0 mm there, a 0.32 mm
+# edge and a 0.02 mm air gap; no real lens of the 238 is that tight on all three. The floors are the 25th percentiles of
+# those 238 real lenses on our own clear apertures (the author's choice: the tighter of the two sets offered):
+# - glass centre >= 1.2 mm (real 5% / 25% / median: 0.87 / 1.17 / 1.57) and glass edge >= 1.0 mm (0.57 / 1.04 / 1.56), also at
+#   the mounting diameter;
+# - air space at the stop, both sides together, >= 5.8 mm (2.6 / 5.8 / 12.0): the iris needs room. A stop in front of the
+#   first element or behind the last has glass on one side only: half of it there. Folded into the stop's two air-space
+#   margins (no new margin column);
+# - air gaps away from the stop >= 0.05 mm (0.05 / 0.10 / 0.19): near-contact gaps are real (edge-contact mounting), so this
+#   one stays at the 5th percentile.
+# By construction a quarter of real lenses fail each floor; all of them together pass 49% of the 238 real lenses that pass
+# lj14's geometry (about a third of the 341 rebuilt). Every good lens of the first three free-layout searches but 3 of 176 fails.
+# lj15r: the same on lj14r (RI floor).
+_LIM15 = dict(glass_centre=1.2, glass_edge=1.0, air=0.05)
+_MANUF15 = dict(_MANUF14, edge=1.0)
+BARS['lj15'] = dict(BARS['lj14'], lim=_LIM15, manuf=_MANUF15, stop_space=5.8)
+BARS['lj15r'] = dict(BARS['lj14r'], lim=_LIM15, manuf=_MANUF15, stop_space=5.8)
+# lj16 (lookjob15 plan, 2026-12-16; trials T6, T6b, T6c on the 238 real lenses): real fast wide lenses fail lj15 on the fixed
+# 5.8 mm of iris room, not on MTF: at 24-28 mm that is a large share of the whole track. The room now scales with the focal
+# length, min(5.8 mm, 0.106 f) (0.106 = the 25th percentile of stop air / f over the real lenses; 24 mm 2.5 mm, 50 mm 5.3 mm,
+# 55 mm and up unchanged), and air gaps away from the stop may close to edge contact (air >= 0, as lj14), as real mounts do.
+# Real lenses invalid / valid / look / good: lj15 122 / 79 / 28 / 9, lj16 110 / 87 / 31 / 10; the Nikkor 28/2 and the
+# Distagon 28/2 become valid. lj16r: the same on lj15r (RI floor).
+_LIM16 = dict(_LIM15, air=0.0)
+BARS['lj16'] = dict(BARS['lj15'], lim=_LIM16, stop_space=dict(mm=5.8, per_f=0.106))
+BARS['lj16r'] = dict(BARS['lj15r'], lim=_LIM16, stop_space=dict(mm=5.8, per_f=0.106))
+# lj17 (2026-12-17; data: aggregate statistics of 238 real lenses rebuilt from patents, 151 of them
+# credible rebuilds (axis MTF figure >= 0.3), and the 3,802 good lenses of the lookjob15 gate). Four changes on lj16:
+# 1. Fast wide cells. No real 24-36 mm lens at f/2.8 or faster passed lj16 (0 of 36; 0 of the 24 credible), and our search
+#    found none. Each missed 2-4 limits by small margins: corner sagittal MTF, distortion, lateral colour, thin small elements.
+#    Per-spec weights (cell_w): wide ramps 0 -> 1 over half field 26 -> 31 deg (45 mm -> 36 mm), fast wide = wide x a ramp
+#    over f/4 -> f/2.8; colour ramps over half field 26 -> 42 deg (45 mm -> 24 mm).
+#    - corner sagittal MTF floor x 0.533 at full fast-wide weight (good 0.15 -> 0.08; real credible fast wides: median 0.097,
+#      25th percentile 0.071); every other MTF floor unchanged;
+#    - lateral colour limit x 3.5 and distortion limit x 2 at full colour weight (24 mm: 35 um, 3.0 %; 28 mm: 26 um, 2.5 %;
+#      35 mm: 16 um, 1.8 %): both grow with the field angle in real wide lenses (fast wides: median 21 um, 2.15 %).
+# 2. Glass floors scale with the element: centre >= 0.05 x clear diameter in [0.8, 1.2] mm, edge >= max(0.8 mm, 0.025 x
+#    clear diameter) (edge also at the mounting diameter). lj15/16's fixed 1.2 / 1.0 mm sat at the 5th percentile of small
+#    real elements (< 20 mm: centre 0.97, edge 0.89) and failed the small negatives of fast wides; large elements now need
+#    thicker edges (96 mm: 2.4 mm, the owner's edge choice for lens #13, as mass15's EDGE_K).
+# 3. The 0.9 field: MTF figures at 0.9 of the corner, pupils between the 0.7-field and corner pupils, floors between theirs
+#    (good 0.2 t / s; lookjob15 gate picks #7 and #11 dipped to ~0.05 there and still passed).
+#    Plus a floor on 20 lp/mm alone, tangential and sagittal, at the 0.9 field and the corner: good >= 0.08 (look 0.03).
+#    The weighted figure hides a 20 lp/mm collapse when 10 / 40 lp/mm stay up (gate picks #7: corner sagittal 0.047,
+#    #11: 0.9-field sagittal 0.039, both "good"). Every lj17-good real lens has >= 0.084 there (credible real lenses
+#    overall: 10th percentile 0.03-0.05, so the floor is set on the good ones); removes 8% of the gate's lj17-good.
+# 4. Sound form (owner, 2026-12-17: the designs are thick for their diameter and over-bent): glass depth (sum of element
+#    centre thicknesses / largest clear diameter) <= 0.537 x exp(0.108 x elements) (real 95th percentile at each element
+#    count: 0.83 at 4 elements, 1.14 at 7, 1.58 at 10; ours are 1.8x real at the median), and every element's |shape factor|
+#    <= 7.1 at f/2.8 and faster, 14.0 slower (real 95th percentiles). Real lenses failing either: 11%; lookjob15 gate good: 74%.
+# Real lenses good, lj16 -> lj17: 10 -> 18 of 238; fast wide (credible) 0 -> 6 of 24 (25%). lookjob15 gate good kept: 19%.
+# See docs/BAR_LJ17.md for the cell tables.
+# lj17r: the same on lj16r (RI floor). lj17x: measurement only (every lj17 number reported, none of the new rules binds).
+_LJ17 = dict(field9=0.9, cells=dict(wide=(26.0, 31.0), fast=(4.0, 2.8), mtf=(1.0, 1.0, 1.0, 1.0, 1.0, 0.08 / 0.15), colour_hf=(26.0, 42.0), lat=3.5, dist=2.0),
+             mtf20=dict(strict=0.08, look=0.03), edge_k=dict(k=0.025, min=0.8), centre_k=dict(k=0.05, min=0.8, max=1.2), form=dict(depth=(0.5371, 0.1081), bend=[(2.95, 7.1), (99.0, 14.0)]))
+BARS['lj17'] = dict(BARS['lj16'], **_LJ17)
+BARS['lj17r'] = dict(BARS['lj16r'], **_LJ17)
+BARS['lj17x'] = dict(BARS['lj16'], field9=0.9, cells=dict(_LJ17['cells'], mtf=(1.0,) * 6, lat=1.0, dist=1.0),
+                     form=dict(depth=(1e3, 0.0), bend=[(99.0, 1e3)]))
+# lookjob16 (form): the same rules, plus the thickness index as a soft polish cost and as the quality number 'thick'
+# (seqgen.quality). Polishing past passing continues until tix <= start and every element's tix_el <= el_start.
+TIX_SOFT = dict(start=0.40, el_start=1.0, scale=0.20, w=1.0)
+BARS['lj16f'] = dict(BARS['lj16'], tix_soft=TIX_SOFT, q_tix=True)
+BARS['lj16rf'] = dict(BARS['lj16r'], tix_soft=TIX_SOFT, q_tix=True)
+BARS['lj17f'] = dict(BARS['lj17'], tix_soft=TIX_SOFT, q_tix=True)      # lookjob16 default: lj17 + thickness index
+BARS['lj17rf'] = dict(BARS['lj17r'], tix_soft=TIX_SOFT, q_tix=True)
+BARS['lj17fa'] = dict(BARS['lj17f'], q_aberr=True)      # lookjob16: + the aberration profile as 16 more quality numbers
+BARS['lj17rfa'] = dict(BARS['lj17rf'], q_aberr=True)
+# lookjob17 option (owner's call, not decided 2026-12-19): the four field points (0, 0.7, 0.9, corner) miss contrast sags
+# in between (fast wide walk plots: 20 lp/mm ~0.15 at 3-5 mm image height on a 'good' 24 mm f/2.4). 'dense' adds five
+# field points; each must meet the floor interpolated in field between the axis, 0.7 and corner floors.
+DENSE = (0.15, 0.3, 0.45, 0.6, 0.8)
+BARS['lj17fad'] = dict(BARS['lj17fa'], dense=DENSE)
+BARS['lj17rfad'] = dict(BARS['lj17rfa'], dense=DENSE)
+BARS['lj17fadi'] = dict(BARS['lj17fad'], dense_flat=0.3)                  # stricter inner field: axis floor out to 0.3 field, then linear to 0.7
+BARS['lj17rfadi'] = dict(BARS['lj17rfad'], dense_flat=0.3)
+def stop_space(BR, fmm):
+    """Iris room at the stop in mm (both sides together): a number (lj15), or min(mm, per_f x focal length) (lj16)."""
+    s = BR['stop_space']
+    return torch.clamp(fmm * s['per_f'], max=s['mm']) if isinstance(s, dict) else s
+def _ramp(x, a, b):
+    """0 at a, 1 at b, linear between (a > b allowed)."""
+    return torch.clamp((x - a) / (b - a), 0.0, 1.0)
+def cell_w(BR, fno, hf):
+    """lj17: spec weights in [0, 1], (B, 3): wide (half-field ramp BR['cells']['wide'], degrees), fast wide (wide x the
+    f-number ramp BR['cells']['fast'] = (f-number at 0, at 1)), and colour (half-field ramp BR['cells']['colour_hf'])."""
+    ce = BR['cells']; ww = _ramp(hf, *ce['wide']); return torch.stack([ww, ww * _ramp(fno, *ce['fast']), _ramp(hf, *ce['colour_hf'])], 1)
+def el_edge_floor(BR, h, fmm):
+    """lj17: glass edge floor (mm) of an element of clear semi-aperture h (f units): max(min mm, k x clear diameter)."""
+    ek = BR['edge_k']; return torch.clamp(2 * h * fmm * ek['k'], min=ek['min'])
+def el_centre_floor(BR, h, fmm):
+    """lj17: glass centre floor (mm): k x clear diameter, clamped to [min, max] mm."""
+    ck = BR['centre_k']; return torch.clamp(2 * h * fmm * ck['k'], min=ck['min'], max=ck['max'])
+def form_limit(BR, key, fno):
+    """lj17: form limit `key` for each f-number from the bar's table of (f-number upper edge, limit) bins."""
+    tab = BR['form'][key]; out = torch.full_like(fno, float(tab[-1][1]))
+    for edge, lim in reversed(tab[:-1]): out = torch.where(fno <= edge, torch.full_like(fno, float(lim)), out)
+    return out
+def form_margins(BR, c, tk, H, H0, el, fmm, fno, hf):
+    """lj17 sound form, per lens (scale-free numbers; margins >= 0 pass):
+    depth = sum of element centre thicknesses / largest element clear diameter; limit a x exp(b x elements) (BR['form']['depth']
+            = (a, b), real lenses' 95th percentile at each element count); margin = allowed - actual glass depth (mm)
+    bend  = max over elements of |shape factor| (c1 + c2) / (c1 - c2) (capped at 50); limit by f-number bins (BR['form']['bend'])
+    rim   = steepest |curvature x axial marginal height| over all surfaces, scaled to f/2 (x f-number / 2): reported only."""
+    hc = torch.stack([torch.maximum(H[:, s], H[:, s + 1]) for s in el], 1); t = torch.stack([tk[:, s] for s in el], 1)
+    c1 = torch.stack([c[:, s] for s in el], 1); c2 = torch.stack([c[:, s + 1] for s in el], 1); dc = c1 - c2
+    q = torch.where(dc.abs() > 1e-9, ((c1 + c2) / torch.where(dc.abs() > 1e-9, dc, torch.ones_like(dc))).abs(), torch.full_like(dc, 50.0)).clamp(max=50.0)
+    fo = BR['form']; dmax = 2 * hc.max(1).values; dep = t.sum(1) / dmax; a, b = fo['depth']; lim = a * float(np.exp(b * len(el)))
+    return dict(form_depth=dep, form_td=(t / (2 * hc)).max(1).values, form_bend=q.max(1).values, form_rim=(c.abs() * H0).max(1).values * fno / 2,
+                m_depth=(lim - dep) * dmax * fmm, m_bend=form_limit(BR, 'bend', fno) - q.max(1).values)
+def mtf_floors(o, floor):
+    """Per-lens MTF floors (B, 6) at level `floor` (6,): the bar's floors, eased in fast wide cells (lj17: BAR['cells']['mtf']
+    = multipliers at full fast-wide weight)."""
+    fl = torch.as_tensor(floor, dtype=o['mtf'].dtype)[None].expand(o['mtf'].shape[0], 6)
+    ce = BAR.get('cells')
+    if not ce or 'cell_w' not in o: return fl
+    return fl * (1 + o['cell_w'][:, 1:2].to(fl.dtype) * (torch.tensor(ce['mtf'], dtype=fl.dtype)[None] - 1))
+def mtf9_floors(o, floor):
+    """lj17: floors (B, 2 = t, s) at the 0.9 field, between the 0.7-field and corner floors (linear in field)."""
+    fl = mtf_floors(o, floor); a = (BAR['field9'] - 0.7) / 0.3; return fl[:, 2:4] + a * (fl[:, 4:6] - fl[:, 2:4])
+def dense_floors(o, floor):
+    """lookjob17 option 'dense': floors (B, nd, 2) at BAR['dense'] fields, linear in field between the axis, 0.7-field and corner floors."""
+    fl = mtf_floors(o, floor); out = []; flat = BAR.get('dense_flat', 0.0)   # 'dense_flat': the axis floor holds out to this field (stricter inner field)
+    for frac in BAR['dense']:
+        if frac <= 0.7: a = max(frac - flat, 0.0) / (0.7 - flat); out.append(fl[:, 0:2] + a * (fl[:, 2:4] - fl[:, 0:2]))
+        else: a = (frac - 0.7) / 0.3; out.append(fl[:, 2:4] + a * (fl[:, 4:6] - fl[:, 2:4]))
+    return torch.stack(out, 1)
+def dense_score(o):
+    """lookjob17 option 'dense': the MTF figure (bar weights) at BAR['dense'] fields, (B, nd, 2)."""
+    return (o['mtfd'] * torch.tensor(tuple(BAR['mtf_w']), dtype=o['mtfd'].dtype)).sum(-1)
+def mtf9_score(o):
+    """lj17: the MTF figure (bar weights) at the 0.9 field, (B, 2 = t, s)."""
+    return (o['mtf9'] * torch.tensor(tuple(BAR['mtf_w']), dtype=o['mtf9'].dtype)).sum(-1)
+def mtf20_values(o):
+    """lj17: MTF at 20 lp/mm alone, (B, 4) = 0.9 field t, s, corner t, s (checked against BAR['mtf20'])."""
+    i = TG.REL_FREQS.index(1.0); return torch.cat([o['mtf9'][:, :, i], o['mtf'][:, 4:6, i]], 1)
+def colour_dist_scale(o):
+    """lj17: (lateral colour, |distortion|) limit multipliers per lens (B,), grown with the colour weight (BAR['cells'] 'lat', 'dist' at full weight)."""
+    ce = BAR.get('cells'); B = o['valid'].shape[0]
+    if not ce or 'cell_w' not in o: return torch.ones(B), torch.ones(B)
+    wc = o['cell_w'][:, 2]; return 1 + wc * (ce['lat'] - 1), 1 + wc * (ce['dist'] - 1)
 def ri_floor_ev(fno, hf_deg, ri):
     """Corner relative-illumination floor in EV (negative) for f-number fno and half field hf_deg (tensors)."""
     stops = torch.clamp(2 * torch.log2(ri['n0'] / fno), min=-ri.get('stops_slow_max', 1e9))   # stops faster than n0 (negative if slower)
@@ -171,10 +320,10 @@ def end_stop(T):
     """True for layouts whose stop is in front of the first element or behind the last."""
     return np.array([TOPOS[t][1] in (0, N) for t in np.atleast_1d(T)])
 # back-focus groups (lookjob9): (low, high) mm, last lens surface to image; a spec with 5 columns carries its window
-BF_GROUPS = ((15.0, 25.0), (25.0, 38.0), (38.0, 1e9)); BF_GROUP_NAMES = ('short (15-25 mm)', 'medium (25-38 mm)', 'long (>= 38 mm, SLR)')
+BF_GROUPS = ((BF_MIN_MM, 25.0), (25.0, 38.0), (38.0, 1e9)); BF_GROUP_NAMES = (f'short ({BF_MIN_MM:g}-25 mm)', 'medium (25-38 mm)', 'long (>= 38 mm, SLR)')
 def bf_group(bf_mm):
     """Back-focus group index (0, 1, 2) of a back focus in mm; -1 below 15 mm."""
-    b = np.asarray(bf_mm, float); return np.where(b < 15.0, -1, np.where(b < 25.0, 0, np.where(b < 38.0, 1, 2)))
+    b = np.asarray(bf_mm, float); return np.where(b < BF_MIN_MM, -1, np.where(b < 25.0, 0, np.where(b < 38.0, 1, 2)))
 BAR_NAME = 'old'; BAR = BARS[BAR_NAME]
 def mtf_score(o):
     """The MTF figure checked against the floors, per (axis t/s, 0.7 field t/s, corner t/s): the bar's weighted sum over
@@ -268,7 +417,7 @@ def _eval_topo(x, gidx, t, spec, mtf=True, fingerprint=False, nray=None):
     valid = ok0.all(1) & ok7.all(1) & ok1.all(1)
     H = torch.stack([H0, H7, H1], 0).max(0).values * BR['hfac']; c = curv; tk = thick
     sag = lambda cc, h: cc * h * h / (1 + torch.sqrt(torch.clamp(1 - (cc * h) ** 2, min=1e-12)))
-    LIM = BR['lim']; marg = []; _inf = torch.full((B,), float('inf')); _gc, _ge, _ai = [_inf], [_inf], [_inf]
+    LIM = BR['lim']; marg = []; _inf = torch.full((B,), float('inf')); _gc, _ge, _ai = [_inf], [_inf], [_inf]; _eds = {}
     for s in range(S - 1):
         glass = n[:, s, 0] > 1.0; h = torch.maximum(H[:, s], H[:, s + 1])
         if BR.get('flats'):                                                           # lj14: each surface turns flat outside its own clear aperture
@@ -276,7 +425,7 @@ def _eval_topo(x, gidx, t, spec, mtf=True, fingerprint=False, nray=None):
         else:
             edge = (tk[:, s] + sag(c[:, s + 1], h) - sag(c[:, s], h)) * fmm
         ctr = tk[:, s] * fmm
-        _gc.append(torch.where(glass, ctr, _inf)); _ge.append(torch.where(glass, edge, _inf))     # diagnostics only
+        _gc.append(torch.where(glass, ctr, _inf)); _ge.append(torch.where(glass, edge, _inf)); _eds[s] = edge   # diagnostics only
         if s not in (STOP - 1, STOP): _ai.append(torch.where(glass, _inf, torch.minimum(ctr, edge)))
         if s in (STOP - 1, STOP):
             hi = H[:, STOP]; e_iris = (tk[:, s] + sag(c[:, s + 1], hi) - sag(c[:, s], hi)) * fmm
@@ -285,9 +434,14 @@ def _eval_topo(x, gidx, t, spec, mtf=True, fingerprint=False, nray=None):
                 r16 = H0[:, STOP] * torch.clamp(fno / BR['iris']['fno'], max=1.0)     # blade opening at f/16 (blades cover r16 .. full opening)
                 e16 = (tk[:, s] + sag(c[:, s + 1], r16) - sag(c[:, s], r16)) * fmm
                 air_m = torch.minimum(air_m, torch.minimum(e16, e_iris) - BR['iris']['gap'])
+            if BR.get('stop_space'):                                                  # lj15: room for the iris; glass on one side only (front or end stop): half
+                sp = ((tk[:, STOP - 1] if STOP >= 1 else 0.0) + (tk[:, STOP] if STOP <= S - 2 else 0.0)) * fmm
+                air_m = torch.minimum(air_m, sp - stop_space(BR, fmm) * (0.5 if STOP in (0, S - 1) else 1.0))
         else:
             air_m = torch.minimum(ctr - LIM['air'], edge - LIM['air'])
-        marg.append(torch.where(glass, torch.minimum(ctr - LIM['glass_centre'], edge - LIM['glass_edge']), air_m))
+        ge_lim = el_edge_floor(BR, h, fmm) if BR.get('edge_k') else LIM['glass_edge']      # lj17: floors scale with the element diameter
+        gc_lim = el_centre_floor(BR, h, fmm) if BR.get('centre_k') else LIM['glass_centre']
+        marg.append(torch.where(glass, torch.minimum(ctr - gc_lim, edge - ge_lim), air_m))
     marg.append((0.95 - (H * c.abs()).max(1).values) * 10)
     marg.append(torch.where(f0 > 0, torch.ones(B), -torch.ones(B)))                 # positive focal length
     el = [s for s, (_, _, m) in enumerate(LAYOUTS[t][0]) if m >= 0]; lastb = el[-1] + 1
@@ -298,6 +452,7 @@ def _eval_topo(x, gidx, t, spec, mtf=True, fingerprint=False, nray=None):
     marg.append(torch.stack([(BR['thick_max_f'] * scl - tk[:, s]) * fmm for s in el], 1).min(1).values)   # thickest element
     ph = torch.stack([(n[:, s, 0] - 1) * (c[:, s] - c[:, s + 1]) + (n[:, s, 0] - 1) ** 2 * tk[:, s] * c[:, s] * c[:, s + 1] / n[:, s, 0] for s in el], 1)
     marg.append((ph.abs().min(1).values - POWER_MIN) * 20)                            # every element does work
+    out_form = {}
     if BR.get('manuf'):                                                               # lookjob10: elements that can be made
         mf = BR['manuf']; stm, edm, dtm, stv = [], [], [], []
         for s in el:                                                                  # glass element between surfaces s and s+1
@@ -315,6 +470,10 @@ def _eval_topo(x, gidx, t, spec, mtf=True, fingerprint=False, nray=None):
             edm.append(e_m - mf['edge'])                                              # edge at the mechanical diameter
             if mf.get('dt_centre'): dtm.append(tk[:, s] * fmm - 2 * hc * fmm / mf['dt'])   # lj14: diameter / centre thickness
             else: dtm.append(torch.minimum(tk[:, s] * fmm, e_c) - 2 * hc * fmm / mf['dt'])   # diameter / thinnest point at the clear aperture
+        if BR.get('edge_k'): edm = [e + mf['edge'] - el_edge_floor(BR, torch.maximum(H[:, s], H[:, s + 1]), fmm) for e, s in zip(edm, el)]
+        if BR.get('form'):                                                            # lj17: sound form (see form_margins), folded into the element columns
+            FM = form_margins(BR, c, tk, H, H0, el, fmm, fno, hf); out_form.update(FM)
+            dtm += [FM['m_depth'], FM['m_bend'] * 0.1]
         marg += [torch.stack(stm, 1).min(1).values * 10, torch.stack(edm, 1).min(1).values, torch.stack(dtm, 1).min(1).values]
     if bf_hi is not None: marg.append(bf_hi - bf)                                     # back focus within its group (lookjob9)
     marg += [torch.ones(B)] * (NMARG - len(marg))                                     # pad: fixed width for all layouts
@@ -330,11 +489,17 @@ def _eval_topo(x, gidx, t, spec, mtf=True, fingerprint=False, nray=None):
     for k_, fn_ in (('el_c1', lambda s: c[:, s]), ('el_c2', lambda s: c[:, s + 1]), ('el_t', lambda s: tk[:, s]),
                     ('el_h1', lambda s: H[:, s]), ('el_h2', lambda s: H[:, s + 1])):
         a_ = z_(); a_[:, em] = torch.stack([fn_(s) for s in el], 1); out[k_] = a_
-    out.update(_sp)
+    a_ = z_(); a_[:, em] = torch.stack([_eds[s] for s in el], 1); out['el_edge_mm'] = a_   # glass edge at the clear aperture (mm)
+    out.update(_sp); out.update({k: v for k, v in out_form.items() if not k.startswith('m_')})
+    if BR.get('cells'): out['cell_w'] = cell_w(BR, fno, hf)                         # lj17: (wide, fast wide, colour) weights of the spec
     if RINFO is not None: out.update({k: v for k, v in RINFO.items() if k != 'margin'})
     if BR.get('manuf'): out['steep_el'] = torch.stack(stv, 1)                         # per element, front to back (soft cost in lj11)
     if BR.get('track_soft') is not None: out['track_excess'] = torch.clamp(tk.sum(1) - (bf_lo / fmm + BR['track_soft'] * scl), min=0)   # lookjob10: soft length cost
     te = torch.zeros(B, N); te[:, [LAYOUTS[t][0][s][2] for s in el]] = tk[:, el]; out['thick_el'] = te   # element centre thickness / f
+    tix_el = torch.stack([torch.log(torch.clamp(tk[:, s], min=1e-6) / torch.clamp(2 * torch.maximum(H[:, s], H[:, s + 1]), min=1e-6)
+                          / torch.where(c[:, s] - c[:, s + 1] >= 0, torch.full((B,), TIX_MED[0]), torch.full((B,), TIX_MED[1]))) for s in el], 1)
+    out['tix_el'] = tix_el; out['tix'] = tix_el.mean(1)                             # lookjob16: thickness index (see TIX_MED)
+    if BR.get('q_aberr') and ABERR_ON: out['aberr'] = _AB.profile(curv, thick, n, zep, fmm, fno, hf)   # lookjob16: signed aberration profile (lens.aberr)
     himg = fmm * tanh; ff = 21.63 / himg
     out['lat_colour_um'] = torch.stack([(PF7[:, 0, 1] - PC7[:, 0, 1]).abs(), (PF[:, 0, 1] - PC[:, 0, 1]).abs()], 1) * fmm[:, None] * 1000 * ff[:, None]
     foci = torch.stack([efl_bfl(curv, thick, n, w)[1] for w in (0, 1, 2)], 1) * fmm[:, None]
@@ -347,7 +512,13 @@ def _eval_topo(x, gidx, t, spec, mtf=True, fingerprint=False, nray=None):
     FR = (TG.N_DIAG / (2 * fmm * tanh))[:, None] * torch.tensor(TG.REL_FREQS)[None]; out['freqs'] = FR
     if mtf:
         fx, fy = TG.fib(nray); res = []
-        for frac, sy, sx in ((0.0, torch.ones(B), torch.ones(B)), (0.7, PU7M, PU7S), (1.0, PUCM, PUCS)):
+        FLD = [(0.0, torch.ones(B), torch.ones(B)), (0.7, PU7M, PU7S), (1.0, PUCM, PUCS)]
+        if BR.get('field9'):                                                          # lj17: also 0.9 field, pupil between 0.7 and the corner
+            a9 = (BR['field9'] - 0.7) / 0.3; FLD.append((BR['field9'], PU7M + a9 * (PUCM - PU7M), PU7S + a9 * (PUCS - PU7S)))
+        for frac in BR.get('dense', ()):                                              # lookjob17 option: more field points (pupils interpolated in field)
+            if frac <= 0.7: a = frac / 0.7; FLD.append((frac, 1 + a * (PU7M - 1), 1 + a * (PU7S - 1)))
+            else: a = (frac - 0.7) / 0.3; FLD.append((frac, PU7M + a * (PUCM - PU7M), PU7S + a * (PUCS - PU7S)))
+        for frac, sy, sx in FLD:
             Ps, Ds, oks = [], [], []
             for w in (0, 1, 2):
                 P, Dd, ok, _ = tr(frac, fx[None] * sx[:, None], fy[None] * sy[:, None], w); Ps.append(P); Ds.append(Dd); oks.append(ok)
@@ -377,7 +548,10 @@ def _eval_topo(x, gidx, t, spec, mtf=True, fingerprint=False, nray=None):
                     ph = 2 * np.pi * FR[:, None, :] * Q[..., ax:ax + 1]
                     cs = (wk[..., None] * torch.cos(ph)).sum(1) / ws; sn = (wk[..., None] * torch.sin(ph)).sum(1) / ws
                     mt.append(torch.where(ws > 1e-12, torch.sqrt(cs ** 2 + sn ** 2) * dl, torch.full_like(dl, torch.nan)))
-        out['mtf'] = torch.stack(mt, 1)
+        out['mtf'] = torch.stack(mt[:6], 1)
+        k9 = 8 if BR.get('field9') else 6
+        if BR.get('field9'): out['mtf9'] = torch.stack(mt[6:8], 1)                   # lj17: (B, 2 = t, s, 4 freqs) at the 0.9 field
+        if BR.get('dense'): out['mtfd'] = torch.stack(mt[k9:], 1).reshape(B, len(BR['dense']), 2, -1)   # (B, fields, t / s, freqs)
     if fingerprint:
         pt = torch.linspace(-1, 1, 9); fp = []
         for frac in (0.0, 0.5, 0.7, 1.0):
@@ -430,11 +604,12 @@ def prescreen(X, G, T, S):
         idx = np.flatnonzero(T == t); it = torch.as_tensor(idx); curv, thick, n, stop, f0 = build(X[it], G[it], int(t)); fmm = S[it, 0]
         Ls = LAYOUTS[int(t)][0]; el = [s for s, (_, _, m) in enumerate(Ls) if m >= 0]; lastb = el[-1] + 1; tk = thick; c = curv
         bfm = tk[:, lastb:].sum(1) * fmm; lo = S[it, 3] if S.shape[1] >= 5 else BF_MIN_MM
-        good = (f0 > 0) & (bfm >= lo) & (tk.sum(1) <= BAR['track_max_f'])
+        wd = BAR.get('wide'); scl = torch.clamp(wd['k'] * wd['diag_mm'] / fmm, min=1.0) if wd else torch.ones_like(fmm)   # lookjob17: same scale as constraints() (was 2.5 f flat: cut 24 of 36 real fast wides)
+        good = (f0 > 0) & (bfm >= lo) & (tk.sum(1) <= BAR['track_max_f'] * scl)
         if S.shape[1] >= 5: good &= bfm <= S[it, 4]
         for s in range(tk.shape[1] - 1):
             ctr = tk[:, s] * fmm
-            if s in el: good &= (ctr >= BAR['lim']['glass_centre']) & (tk[:, s] <= BAR['thick_max_f'])
+            if s in el: good &= (ctr >= BAR['lim']['glass_centre']) & (tk[:, s] <= BAR['thick_max_f'] * scl)
             elif s not in (stop - 1, stop): good &= ctr >= BAR['lim']['air']
         ph = torch.stack([(n[:, s, 0] - 1) * (c[:, s] - c[:, s + 1]) + (n[:, s, 0] - 1) ** 2 * tk[:, s] * c[:, s] * c[:, s + 1] / n[:, s, 0] for s in el], 1)
         good &= ph.abs().min(1).values >= POWER_MIN

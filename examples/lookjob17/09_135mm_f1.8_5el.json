@@ -1,0 +1,52 @@
+{
+ "name": "lookjob17 test pick 9: fastest with 4-5 elements",
+ "focal_length": 135.0,
+ "f_number": 1.8,
+ "half_field_deg": 9.102690696716309,
+ "back_focus_min": 20.0,
+ "back_focus_max": 25.0,
+ "sequence": [
+  {
+   "radius_front": 114.4676,
+   "radius_back": -1006.8397,
+   "thickness": 15.7695,
+   "glass": "N-LAK21",
+   "air_after": 2.8676
+  },
+  {
+   "radius_front": -210.8576,
+   "radius_back": 705.3229,
+   "thickness": 6.1632,
+   "glass": "N-SF56",
+   "air_after": 40.192
+  },
+  {
+   "stop": true,
+   "air_after": -0.0859
+  },
+  {
+   "radius_front": 67.244,
+   "radius_back": 324.2576,
+   "thickness": 8.5832,
+   "glass": "N-PK52A",
+   "air_after": 45.4952
+  },
+  {
+   "radius_front": 73.1849,
+   "radius_back": 417.3245,
+   "thickness": 13.7324,
+   "glass": "N-BAF52",
+   "air_after": 20.9236
+  },
+  {
+   "radius_front": -43.2401,
+   "radius_back": 11961.7926,
+   "thickness": 2.6837,
+   "glass": "N-SF19"
+  }
+ ],
+ "back_focus": 23.6929,
+ "layout": "A B | C D E",
+ "label": "fastest with 4-5 elements",
+ "headroom": 1.2129870871215516
+}

@@ -31,3 +31,14 @@ def test_quality_conditioning_and_glass_snap():
     out = gen.sample(tok[:8], S[:8], steps=4, want=dict(mtf=-0.3, steep=-0.5), guidance=2.0)
     (Xs, Gs, Ts, ix), = TK.from_tokens(out).values(); assert (Gs >= 0).all() and len(Ts) == 8
     g = int(np.argmax(TG.DPGF)); assert TG.snap_glass3(TG.REF3[[g]])[0] == g or TG.CUT[g]
+
+
+def test_default_want_ab0_from_six_elements():
+    """sample()'s default ask: aberration numbers = 0 only for rows with >= 6 elements, and only on nets that have them."""
+    import numpy as np
+    from lens import seqgen as SG, seqgen15 as SQ, tokens as TK
+    st = np.zeros((2, 9, TK.NF)); st[0, :4, TK.K['kind']] = TK.ELEM; st[1, :8, TK.K['kind']] = TK.ELEM
+    wide = SG.QNorm(d=dict(mu=np.zeros(26), sd=np.ones(26))); w = SQ.default_want(st, wide)
+    assert np.isnan(w['ab_sa50'][0]) and w['ab_sa50'][1] == 0.0 and w['mtf'] == SG.QGOOD['mtf']
+    q, m = SG.ask(2, wide, w); assert m[0].sum() == len(SG.QGOOD) and m[1].sum() == len(SG.QGOOD) + 16
+    narrow = SG.QNorm(d=dict(mu=np.zeros(10), sd=np.ones(10))); assert set(SQ.default_want(st, narrow)) == set(SG.QGOOD)

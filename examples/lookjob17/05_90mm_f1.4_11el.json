@@ -1,0 +1,94 @@
+{
+ "name": "lookjob17 test pick 5: fastest 75-100 mm",
+ "focal_length": 90.0,
+ "f_number": 1.4,
+ "half_field_deg": 13.513790130615234,
+ "back_focus_min": 25.0,
+ "back_focus_max": 38.0,
+ "sequence": [
+  {
+   "radius_front": 85.4123,
+   "radius_back": 145.2718,
+   "thickness": 5.7626,
+   "glass": "N-LAK9",
+   "air_after": 2.2405
+  },
+  {
+   "radius_front": 130.3273,
+   "radius_back": 394.204,
+   "thickness": 6.6077,
+   "glass": "N-SK15",
+   "air_after": 13.5162
+  },
+  {
+   "radius_front": -118.7766,
+   "radius_back": 244.239,
+   "thickness": 8.4192,
+   "glass": "N-SF56",
+   "cemented_to_next": true
+  },
+  {
+   "radius_front": 244.239,
+   "radius_back": 8207.8938,
+   "thickness": 6.1836,
+   "glass": "N-LAF2",
+   "air_after": 11.218
+  },
+  {
+   "stop": true,
+   "air_after": 8.1774
+  },
+  {
+   "radius_front": 100.0421,
+   "radius_back": 567.9936,
+   "thickness": 12.7176,
+   "glass": "N-LAF3",
+   "air_after": 22.4991
+  },
+  {
+   "radius_front": 341.522,
+   "radius_back": -94.7353,
+   "thickness": 6.9645,
+   "glass": "N-LAF2",
+   "cemented_to_next": true
+  },
+  {
+   "radius_front": -94.7353,
+   "radius_back": -357.6696,
+   "thickness": 3.2712,
+   "glass": "N-KZFS5",
+   "air_after": 0.0987
+  },
+  {
+   "radius_front": 86.7968,
+   "radius_back": -26723.8816,
+   "thickness": 4.2884,
+   "glass": "N-LAK22",
+   "air_after": 0.1958
+  },
+  {
+   "radius_front": 47.6247,
+   "radius_back": 104.8579,
+   "thickness": 15.1792,
+   "glass": "N-SK4",
+   "air_after": 2.8183
+  },
+  {
+   "radius_front": -146.9415,
+   "radius_back": 58.2186,
+   "thickness": 1.3515,
+   "glass": "N-SF4",
+   "cemented_to_next": true
+  },
+  {
+   "radius_front": 58.2186,
+   "radius_back": 35.7554,
+   "thickness": 1.3158,
+   "glass": "N-BALF4"
+  }
+ ],
+ "back_focus": 25.9794,
+ "layout": "A B CD | E FG H I JK",
+ "label": "fastest 75-100 mm",
+ "headroom": 1.3187277214804547
+}

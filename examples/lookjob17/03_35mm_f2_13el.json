@@ -1,0 +1,108 @@
+{
+ "name": "lookjob17 test pick 3: fastest 35 mm",
+ "focal_length": 35.0,
+ "f_number": 2.0,
+ "half_field_deg": 31.716064453125,
+ "back_focus_min": 20.0,
+ "back_focus_max": 25.0,
+ "sequence": [
+  {
+   "radius_front": 74.4884,
+   "radius_back": 40.8745,
+   "thickness": 1.3199,
+   "glass": "LLF1",
+   "air_after": 0.7711
+  },
+  {
+   "radius_front": 40.7684,
+   "radius_back": 29.8906,
+   "thickness": 1.2137,
+   "glass": "N-BAF3",
+   "air_after": 34.9938
+  },
+  {
+   "radius_front": 37.3411,
+   "radius_back": 220.6641,
+   "thickness": 2.7961,
+   "glass": "N-LAF34",
+   "air_after": 0.2148
+  },
+  {
+   "radius_front": 128.84,
+   "radius_back": -205.8058,
+   "thickness": 3.2021,
+   "glass": "N-SK14",
+   "air_after": 6.7107
+  },
+  {
+   "stop": true,
+   "air_after": 0.1074
+  },
+  {
+   "radius_front": 443.1488,
+   "radius_back": -187.573,
+   "thickness": 1.5491,
+   "glass": "N-BAK4",
+   "air_after": 3.7353
+  },
+  {
+   "radius_front": -23.9661,
+   "radius_back": 49.7926,
+   "thickness": 4.0891,
+   "glass": "N-SF1",
+   "cemented_to_next": true
+  },
+  {
+   "radius_front": 49.7926,
+   "radius_back": -690.016,
+   "thickness": 3.2961,
+   "glass": "N-FK51A",
+   "cemented_to_next": true
+  },
+  {
+   "radius_front": -690.016,
+   "radius_back": -25.4944,
+   "thickness": 5.4136,
+   "glass": "N-LAF2",
+   "cemented_to_next": true
+  },
+  {
+   "radius_front": -25.4944,
+   "radius_back": -829.4796,
+   "thickness": 1.3795,
+   "glass": "N-BALF5",
+   "cemented_to_next": true
+  },
+  {
+   "radius_front": -829.4796,
+   "radius_back": -32.2428,
+   "thickness": 4.2871,
+   "glass": "N-LAF2",
+   "air_after": 0.2806
+  },
+  {
+   "radius_front": 65.7391,
+   "radius_back": -33.2674,
+   "thickness": 5.7186,
+   "glass": "N-LAF36",
+   "cemented_to_next": true
+  },
+  {
+   "radius_front": -33.2674,
+   "radius_back": -130.6456,
+   "thickness": 1.8996,
+   "glass": "N-SF14",
+   "air_after": 6.8409
+  },
+  {
+   "radius_front": -25.4511,
+   "radius_back": -853.0112,
+   "thickness": 1.9295,
+   "glass": "SF5"
+  }
+ ],
+ "back_focus": 20.0188,
+ "layout": "A B C D | E FGHIJ KL M",
+ "label": "fastest 35 mm",
+ "headroom": 1.139901953547602
+}

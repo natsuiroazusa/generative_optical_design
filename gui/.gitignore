@@ -1,0 +1,4 @@
+.venv/
+saved/
+__pycache__/
+notes/

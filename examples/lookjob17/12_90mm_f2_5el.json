@@ -1,0 +1,52 @@
+{
+ "name": "lookjob17 test pick 12: most compact f/2 (length / f)",
+ "focal_length": 90.0,
+ "f_number": 2.0,
+ "half_field_deg": 13.513790130615234,
+ "back_focus_min": 25.0,
+ "back_focus_max": 38.0,
+ "sequence": [
+  {
+   "radius_front": 81.3423,
+   "radius_back": -12480.0859,
+   "thickness": 4.3312,
+   "glass": "N-LAK7",
+   "air_after": 0.02
+  },
+  {
+   "radius_front": 35.9755,
+   "radius_back": 90.2283,
+   "thickness": 9.0646,
+   "glass": "N-SK14",
+   "air_after": 5.6235
+  },
+  {
+   "stop": true,
+   "air_after": 3.0386
+  },
+  {
+   "radius_front": -717.367,
+   "radius_back": 31.3634,
+   "thickness": 3.1662,
+   "glass": "N-SF14",
+   "air_after": 23.2936
+  },
+  {
+   "radius_front": 58.9282,
+   "radius_back": -63.7344,
+   "thickness": 10.6659,
+   "glass": "N-LAF3",
+   "air_after": 15.5159
+  },
+  {
+   "radius_front": -34.2413,
+   "radius_back": -262.6132,
+   "thickness": 1.2084,
+   "glass": "N-BAF52"
+  }
+ ],
+ "back_focus": 25.0193,
+ "layout": "A B | C D E",
+ "label": "most compact f/2 (length / f)",
+ "headroom": 1.4538583215811078
+}

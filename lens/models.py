@@ -1,4 +1,4 @@
-"""The free lens model and its criteria for any element count N (3 to 10).
+"""The free lens model and its criteria for any element count N (3 to 16).
 
 lens/model.py is written for N = 6 but every part of it (layouts, variables, ray tracing, rules, margins) follows from
 its constant N, so the model for another N is the same source with that line changed. get(N) builds it once per process
@@ -11,7 +11,7 @@ window = 2N + 10 (22 for N = 6, 20 for N = 5, as before)."""
 import sys, types
 from lens import model as _m6, criteria as _c6
 
-N_MIN, N_MAX = 3, 10
+N_MIN, N_MAX = 3, 16          # lookjob17: up to 16 (the trace and rules follow N; networks before lookjob17 cover 4-10)
 _N_LINE = 'N = 6; NV = 4 * N + 1; NV6 = NV; NMARG = 22'
 _LET_LINE = "LET = 'ABCDEFGH'[:N]"
 _C_IMPORT = 'from lens import glass as TG, model as F, basepolish as LC'
@@ -37,7 +37,7 @@ def get(N):
     src = open(_m6.__file__).read()
     assert src.count(_N_LINE) == 1 and src.count(_LET_LINE) == 1, 'lens/model.py changed: update lens/models.py'
     src = src.replace(_N_LINE, f'N = {N}; NV = 4 * N + 1; NV{N} = NV; NMARG = 2 * N + 10')
-    src = src.replace(_LET_LINE, "LET = 'ABCDEFGHIJ'[:N]")
+    src = src.replace(_LET_LINE, "LET = 'ABCDEFGHIJKLMNOP'[:N]")
     return _build(name, _m6.__file__.replace('model.py', f'model.py[N={N}]'), src)
 
 

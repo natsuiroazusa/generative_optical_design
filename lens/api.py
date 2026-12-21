@@ -10,7 +10,7 @@ A prescription (see examples/) lists the elements front to back and the aperture
 
     {"focal_length": 50, "f_number": 2.0,                  # mm; the lens is scaled to this focal length
      "half_field_deg": 23.4,                                # optional: full frame (21.63 mm image half-diagonal)
-     "back_focus_min": 15, "back_focus_max": null,          # optional (mm)
+     "back_focus_min": 20, "back_focus_max": null,          # optional (mm); 20 by default
      "sequence": [
         {"radius_front": 31.2, "radius_back": 150.0, "thickness": 5.0, "glass": "N-LAK9", "air_after": 0.5},
         {"radius_front": 20.1, "radius_back": -60.3, "thickness": 6.0, "glass": "N-SSK8", "cemented_to_next": true},
@@ -20,7 +20,7 @@ A prescription (see examples/) lists the elements front to back and the aperture
 
 Radii in mm (positive: centre of curvature behind the surface; null for flat); thickness and air in mm. The last air
 space is not needed: the image sits at the paraxial focus. A glass is a name from the catalogue (`python -m lens glasses`)
-or {"nd": ..., "vd": ...}, which takes the nearest catalogue glass. Only spherical surfaces; 3 to 10 elements.
+or {"nd": ..., "vd": ...}, which takes the nearest catalogue glass. Only spherical surfaces; 3 to 14 elements (the lookjob17 network proposes 4 to 14).
 
 Set TESSAR_DEVICE (cpu / cuda) before the first import from `lens` to choose the device; by default this module picks
 cuda when available. Everything is traced in float64."""
@@ -34,9 +34,10 @@ if 'TESSAR_DEVICE' not in os.environ:
 import json, math
 from dataclasses import dataclass, field
 import numpy as np
-from lens import glass as TG, models, specs as PL, draw as DR, tokens as TK
+from lens import glass as TG, models, specs as PL, draw as DR, tokens as TK, pipeline as PIPE
 
-BAR = 'lj14r'          # default rules: manufacturing rules calibrated on real lenses + a relative-illumination floor
+BAR = 'lj17fadi'       # default rules (v0.11): lj17 with the aberration profile, the dense inner field and fast-wide limits;
+                       # 'lj17rfadi' adds the relative-illumination floor; older rule sets stay available (bar='lj14r', ...)
 _BY_NAME = {g['name'].upper(): i for i, g in enumerate(TG.CAT)}
 MTF_LABELS = ('axis tangential', 'axis sagittal', '0.7 field tangential', '0.7 field sagittal', 'corner tangential', 'corner sagittal')
 
@@ -86,7 +87,7 @@ def from_prescription(p):
     """Lens from a prescription dict (see the module docstring)."""
     notes = []; f = float(p['focal_length']); fno = float(p['f_number'])
     hf = float(p['half_field_deg']) if p.get('half_field_deg') is not None else float(PL.hf_of(f))
-    bf_lo = float(p.get('back_focus_min', 15.0) if p.get('back_focus_min') is not None else 15.0)
+    bf_lo = float(p['back_focus_min']) if p.get('back_focus_min') is not None else float(models.get(4).BF_MIN_MM)
     bf_hi = float(p['back_focus_max']) if p.get('back_focus_max') is not None else 1e9
     rows = []; seq = p['sequence']
     for k, it in enumerate(seq):
@@ -175,7 +176,11 @@ def check(lens, nray=1024, bar=BAR):
     look = bool(np_(C._parts(o, C.FLOOR_LOOK, None, None, None)[1])[0]) and valid
     ms = np_(F.mtf_score(o))[0]; fg, lg, ag, dg = C.limits(C.FLOOR_STRICT); fl, ll, al, dl = C.limits(C.FLOOR_LOOK)
     fg, fl = np_(fg), np_(fl)
+    if F.BAR.get('cells'): fg, fl = np_(F.mtf_floors(o, C.FLOOR_STRICT))[0], np_(F.mtf_floors(o, C.FLOOR_LOOK))[0]   # per-lens floors (fast wide limits)
     checks = [dict(check=f'MTF figure, {k}', value=float(ms[i]), good_at_least=float(fg[i]), look_at_least=float(fl[i])) for i, k in enumerate(MTF_LABELS)]
+    if F.BAR.get('field9'):
+        m9, g9, l9 = np_(F.mtf9_score(o))[0], np_(F.mtf9_floors(o, C.FLOOR_STRICT))[0], np_(F.mtf9_floors(o, C.FLOOR_LOOK))[0]
+        checks += [dict(check=f'MTF figure, 0.9 field {k}', value=float(m9[i]), good_at_least=float(g9[i]), look_at_least=float(l9[i])) for i, k in enumerate(('tangential', 'sagittal')[:len(m9)])]
     lat = np_(o['lat_colour_um'])[0]
     checks += [dict(check=f'lateral colour, {k} (um)', value=float(lat[i]), good_at_most=float(lg), look_at_most=float(ll)) for i, k in enumerate(('0.7 field', 'corner'))]
     if F.BAR.get('ax_um') is not None:
@@ -186,7 +191,7 @@ def check(lens, nray=1024, bar=BAR):
     failed = [dict(rule=names[i] if i < len(names) else f'rule {i}', margin=float(M[i])) for i in np.flatnonzero(M < 0)]
     rep = dict(level='good' if good else 'look' if look else 'valid' if valid else 'invalid', rays_traced=rays, bar=bar, rays_per_field=nray,
                layout=lens.layout, elements=lens.N, spec=dict(focal_length=float(S[0, 0]), f_number=float(S[0, 1]), half_field_deg=float(S[0, 2])),
-               mtf_headroom=float(np.nan_to_num(ms / fg, nan=0.0).min()), checks=checks, failed_rules=failed,
+               mtf_headroom=float(PIPE.headroom(F, C, o)[0]), checks=checks, failed_rules=failed,
                back_focus_mm=float(np_(o['bf_mm'])[0]), length_mm=float(np_(o['track_f'])[0]) * float(S[0, 0]), glass_cost=float(np_(o['cost'])[0]))
     if 'ri_ev' in o:
         rep['relative_illumination_ev'] = dict(field_07=float(np_(o['ri_ev'])[0, 0]), corner=float(np_(o['ri_ev'])[0, 1]),
@@ -213,11 +218,53 @@ def draw(lens, path=None, ax=None, title=None, bar=BAR):
     return ax
 
 
+def air_gaps(lens, bar=BAR, margin=None, clear=1.02):
+    """Smallest air gap (mm) between each pair of neighbouring surfaces that face each other across air, checked out to
+    the mechanical edge: each surface is a sphere inside its clear aperture (the largest ray height of the rays the
+    rules trace, at the axis, 0.7 field and corner, times `clear`) and flat beyond it, and an element's mechanical radius is its
+    largest clear radius plus `margin` (default 1.0 mm below 15 mm, 1.5 mm above). The rules check air gaps on the
+    axis only, so a negative value here (surfaces crossing near the rim) is a lens to fix before it is built.
+    Returns a list of dicts: surfaces (1-based, front to back), gap on the axis, smallest gap, radius where it is."""
+    F, _ = _model(lens.N, bar); o = F.evaluate(np.asarray(lens.X, float)[None], np.asarray(lens.G)[None], np.array([int(lens.T)]), np.asarray(lens.S, float)[None], nray=64)
+    pu = o['pupils'][0].detach().cpu().numpy(); p7, pc = float(pu[0]), float(pu[2])
+    curv, thick, n, stop, zep = DR.built(F, lens.X, lens.G, lens.T, lens.S); f, fno, hf = float(lens.S[0]), float(lens.S[1]), float(lens.S[2])
+    H = np.zeros(len(curv))
+    for frac, p in ((0.0, 1.0), (0.7, p7), (1.0, pc)):
+        _, h = DR.trace_paths(curv, thick, n, zep, fno, hf, frac, np.linspace(-p, p, 21), f, -0.1 * thick.sum()); H = np.maximum(H, np.abs(h))
+    H = H * clear
+    z = np.concatenate([[0.0], np.cumsum(thick[:-1])]); S_ = len(curv)
+    glass = [n[s, 0] > 1.0001 for s in range(S_)]                       # medium after surface s is glass
+    elem_of = np.full(S_, -1); e = -1
+    for s in range(S_):                                                 # surfaces bounding the same glass part share a mechanical radius
+        if s == 0 or not glass[s - 1]: e += 1
+        elem_of[s] = e
+    hm = {}
+    for s in range(S_):
+        hm[elem_of[s]] = max(hm.get(elem_of[s], 0.0), H[s])
+    mg = (lambda h: 1.0 if h < 15 else 1.5) if margin is None else (lambda h: float(margin))
+    hm = {k: v + mg(v) for k, v in hm.items()}
+    def zs(s, r):
+        rr = min(r, H[s]); c = curv[s]
+        return z[s] + (0.0 if c == 0 else c * rr * rr / (1 + np.sqrt(max(1 - (c * rr) ** 2, 0.0))))
+    pairs = [(s, s + 1) for s in range(S_ - 1) if not glass[s] and stop not in (s, s + 1)]
+    if 0 < stop < S_ - 1: pairs.append((stop - 1, stop + 1))            # across the stop: the iris sits in this gap
+    out = []
+    for a, b in sorted(pairs):
+        if H[a] == 0 or H[b] == 0: continue
+        rmax = min(hm[elem_of[a]], hm[elem_of[b]]); rr = np.linspace(0.0, rmax, 200)
+        g = np.array([zs(b, r) - zs(a, r) for r in rr]); i = int(g.argmin())
+        out.append(dict(surfaces=(a + 1, b + 1), axis_gap_mm=float(g[0]), min_gap_mm=float(g[i]), at_radius_mm=float(rr[i])))
+    return out
+
+
 def load_network(path, device=None):
-    """(network, normalisation, quality normalisation) from a trained net.pt (lens.seqgen.TokenDenoiser)."""
+    """(network, normalisation, quality normalisation) from a trained checkpoint: the lookjob17 network
+    (lens.seqgen15.Denoiser15, e.g. seqgen17_102M.pt) or an older lens.seqgen.TokenDenoiser."""
     import torch
     from lens import seqgen as SG
-    d = torch.load(path, map_location=device or TG.DEV); net = SG.TokenDenoiser(**d['cfg']).float(); net.load_state_dict(d['ema']); net.eval()
+    d = torch.load(path, map_location=device or TG.DEV, weights_only=True)
+    if 'bars' in d: return PIPE.load(path, device=device)
+    net = SG.TokenDenoiser(**d['cfg']).float(); net.load_state_dict(d['ema']); net.eval()
     nz = lambda k: d[k].detach().cpu().numpy()
     return net, SG.Norm(d=dict(mu=nz('mu'), sd=nz('sd'))), SG.QNorm(d=dict(mu=nz('qmu'), sd=nz('qsd')))
 
@@ -227,13 +274,25 @@ def layouts(N):
     return list(models.get(N).NAMES)
 
 
-def design(focal_length, f_number, elements, layout=None, n=64, network=None, polish_iters=30, bar=BAR, seed=0, steps=50, back_focus_min=15.0):
+def design(focal_length, f_number, elements, layout=None, n=64, network=None, polish_iters=30, bar=BAR, seed=0, steps=50, back_focus_min=None):
     """Candidate lenses for a spec, best first, each with its check() report. Starts: proposals of a trained network
-    (network = path to net.pt; asked for good lenses, half at guidance 1 and half at 2) or, without one, random valid
-    designs. Each start is polished (Levenberg-Marquardt, layout and glasses fixed) and checked with 1,024 rays.
-    layout: a name from layouts(elements) or None (layouts drawn at random)."""
+    (network = path to a checkpoint, or the tuple load_network returns) or, without one, random valid designs.
+    With the lookjob17 network (seqgen17_102M.pt) the starts go through lens.pipeline: pre-optimisation, a 256-ray
+    screen, 30 polish steps under lj17fa, and the check under `bar`; only screened starts are polished. With an older
+    network or none, every start is polished (Levenberg-Marquardt, layout and glasses fixed) and checked with 1,024
+    rays. layout: a name from layouts(elements) or None (layouts drawn at random)."""
     import torch
     from lens import seqgen as SG
+    if back_focus_min is None: back_focus_min = float(models.get(4).BF_MIN_MM)
+    if network is not None:
+        net = load_network(network) if isinstance(network, str) else network
+        if net[0].__class__.__name__ == 'Denoiser15':
+            res = PIPE.design(net, focal_length, f_number, elements, layout=layout, n=n, seed=seed, steps=steps, back_focus_min=back_focus_min, keep_all=True)
+            out = [(r['lens'], check(r['lens'], bar=bar)) for r in res]
+            rank = {'good': 3, 'look': 2, 'valid': 1, 'invalid': 0}
+            out.sort(key=lambda z: (rank[z[1]['level']], z[1]['mtf_headroom']), reverse=True)
+            return out
+        network = net
     N = int(elements); F, C = _model(N, bar); rng = np.random.default_rng(seed)
     if layout is None: T = rng.integers(0, F.NT, n)
     else:

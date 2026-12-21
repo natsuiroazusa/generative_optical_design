@@ -15,6 +15,8 @@ def limits(floor, push=None):
     return floor * p['mtf'], B['lat'][lv] * p['col'], ax, B['dist'][lv] * p['dist']
 def _parts(o, floor, push, look, tol):
     rays = o['rays_ok']; M = o['margins']; fm, cl, ca, dl = limits(floor, push); cl0 = limits(floor)[1]
+    if F.BAR.get('cells'):                                                             # lj17: per-lens limits by spec cell (wide, fast wide)
+        fm = F.mtf_floors(o, fm); ls, ds = F.colour_dist_scale(o); cl = cl * ls[:, None]; dl = dl * ds
     ms = F.mtf_score(o); m = torch.where(rays[:, None], ms, torch.zeros_like(ms))
     lat = torch.where(rays[:, None], o['lat_colour_um'], torch.full_like(o['lat_colour_um'], 3 * cl0))
     dist = torch.where(rays, o['desc'][:, 5], torch.zeros_like(o['desc'][:, 5]))
@@ -27,15 +29,31 @@ def _parts(o, floor, push, look, tol):
     else:
         ca0 = limits(floor)[2]; ax = torch.where(rays, o['axial_colour_dof'], torch.full_like(o['axial_colour_dof'], 3 * ca0))
         rax = torch.clamp(ax - 0.9 * ca, min=0)[:, None] / (0.1 * ca); ax_ok = ax <= ca
-    parts = [torch.clamp(fm + 0.02 - m, min=0) / 0.05, torch.clamp(dist.abs() - 0.8 * dl, min=0)[:, None] / (0.2 * dl), geo,
+    parts = [torch.clamp(fm + 0.02 - m, min=0) / 0.05, (torch.clamp(dist.abs() - 0.8 * dl, min=0) / (0.2 * dl))[:, None], geo,
              torch.where(rays, torch.zeros_like(o['ray_fail']), 30.0 + o['ray_fail'] / 1e-3)[:, None],
              torch.clamp(lat - 0.9 * cl, min=0) / (0.1 * cl), rax]
     if F.BAR.get('track_soft') is not None: parts.append(torch.nan_to_num(o['track_excess'], nan=1.0, posinf=1.0)[:, None] / 0.5 * F.BAR.get('track_w', 1.0))   # lookjob10: soft, never a rule
     if F.BAR.get('steep_soft'):                                                       # lookjob11: slight cost on steep inner elements
         ss = F.BAR['steep_soft']; sv = o['steep_el'] if ss.get('ends') else o['steep_el'][:, 1:-1]
         parts.append(torch.nan_to_num(torch.clamp(sv - ss['start'], min=0) / (F.BAR['manuf']['steep'] - ss['start']), nan=1.0, posinf=1.0) * ss['w'])
+    if F.BAR.get('tix_soft'):                                                         # lookjob16: thickness vs diameter, soft (form barrier)
+        ts = F.BAR['tix_soft']; parts.append(torch.nan_to_num(torch.clamp(o['tix'] - ts['start'], min=0) / ts['scale'], nan=1.0, posinf=1.0)[:, None] * ts['w'])
+        if ts.get('el_start') is not None: parts.append(torch.nan_to_num(torch.clamp(o['tix_el'] - ts['el_start'], min=0) / ts['scale'], nan=1.0, posinf=1.0) * ts['w'])
     if F.BAR.get('thick_soft'): parts.append(torch.clamp(o['thick_el'] - F.BAR['thick_soft'], min=0) / 0.05 * F.BAR['thick_w'])   # lookjob9: soft, never a rule
-    acc = o['valid'] & (m >= fm).all(1) & (dist.abs() < dl) & (lat <= cl).all(1) & ax_ok
+    if F.BAR.get('field9'):                                                          # lj17: the 0.9 field too (floors between 0.7 and corner)
+        f9 = F.mtf9_floors(o, limits(floor, push)[0]); s9 = F.mtf9_score(o); m9 = torch.where(rays[:, None], s9, torch.zeros_like(s9))
+        parts.append(torch.clamp(f9 + 0.02 - m9, min=0) / 0.05); ok9 = (m9 >= f9).all(1)
+    else: ok9 = torch.ones_like(o['valid'])
+    if F.BAR.get('dense'):                                                           # lookjob17 option: dense field points (floors interpolated in field)
+        fd = F.dense_floors(o, limits(floor, push)[0]); sd = F.dense_score(o); md = torch.where(rays[:, None, None], torch.nan_to_num(sd, nan=0.0), torch.zeros_like(sd))
+        parts.append((torch.clamp(fd + 0.02 - md, min=0) / 0.05).flatten(1)); ok9 = ok9 & (md >= fd).flatten(1).all(1)
+    if F.BAR.get('mtf20'):                                                           # lj17: 20 lp/mm alone at 0.9 field and corner (t, s): no hiding in the weighted figure
+        f20 = F.BAR['mtf20'][level(floor)] * (push or dict(mtf=1.0))['mtf']; s20 = F.mtf20_values(o); m20 = torch.where(rays[:, None], torch.nan_to_num(s20, nan=0.0), torch.zeros_like(s20))
+        parts.append(torch.clamp(f20 + 0.02 - m20, min=0) / 0.05); ok9 = ok9 & (m20 >= f20).all(1)
+    acc = o['valid'] & (m >= fm).all(1) & (dist.abs() < dl) & (lat <= cl).all(1) & ax_ok & ok9
+    if F.BAR.get('tix_soft') and push is not None:                                    # lookjob16: polishing past passing is not done until the form is in
+        ts = F.BAR['tix_soft']; acc = acc & (o['tix'] <= ts['start'])
+        if ts.get('el_start') is not None: acc = acc & (o['tix_el'].max(1).values <= ts['el_start'])
     if look is not None:
         rl = torch.where(rays[:, None], (o['desc'][:, LOOK_IDX] - look) / tol, torch.full_like(look, 3.0)); parts.append(rl)
         acc = acc & (rl.abs().max(1).values < 1)
@@ -74,10 +92,12 @@ def polish(X, G, T, S, iters, floor, look=None, tol=None, chunk=None, push=None)
     chunk = chunk or (2048 if DEV != 'cpu' else 128); T = np.asarray(T); order = np.argsort(T, kind='stable'); inv = np.argsort(order)
     X = TG.T(np.asarray(X)[order], TG.DT); G = TG.T(np.asarray(G)[order], torch.long); S = TG.T(np.asarray(S)[order], TG.DT); To = T[order]
     look = None if look is None else TG.T(np.asarray(look)[order], TG.DT); tol = None if tol is None else TG.T(tol, TG.DT)
-    Xo, Ao = [], []
-    for i in range(0, len(X), chunk):
-        sl = slice(i, i + chunk); x, a = _polish_chunk(X[sl].clone(), G[sl], To[sl], S[sl], iters, floor, None if look is None else look[sl], tol, push)
-        Xo.append(x); Ao.append(a)
+    Xo, Ao = [], []; ab = F.ABERR_ON; F.ABERR_ON = False    # the aberration profile is a label only: skip it while polishing
+    try:
+        for i in range(0, len(X), chunk):
+            sl = slice(i, i + chunk); x, a = _polish_chunk(X[sl].clone(), G[sl], To[sl], S[sl], iters, floor, None if look is None else look[sl], tol, push)
+            Xo.append(x); Ao.append(a)
+    finally: F.ABERR_ON = ab
     Xr = torch.cat(Xo).cpu().numpy()[inv]; return F.canon(Xr, T), torch.cat(Ao).cpu().numpy()[inv]
 def verify(X, G, T, S, nray=1024, chunk=2048):
     """Re-check designs with the MTF from `nray` pupil rays per wavelength (lookjob9: every pass is confirmed this way).

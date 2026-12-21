@@ -28,6 +28,11 @@ CI = [TK.K[f] for f in CONT]; NC = len(CONT); L_MAX = 12; NS = 6
 #   thick log(thickest element / 0.15 f)             cost  log(glass cost / (f / 50 mm)^3)
 #   look0-2  the three look descriptors (asinh-scaled as the lookjob4-10 generators)
 QNAMES = ('mtf', 'lat', 'ax', 'dist', 'steep', 'thick', 'cost', 'look0', 'look1', 'look2'); NQ = len(QNAMES); QI = {q: i for i, q in enumerate(QNAMES)}
+# lookjob16: bars with q_aberr append the 16 signed aberration numbers (lens.aberr.NAMES, here 'ab_<name>') after these.
+# Networks and quality normalisers carry their own width; QI_ALL names every column.
+from lens import aberr as _AB
+# lookjob17: + 14 field-curve numbers (bank post-pass, jobs/lookjob17/aberr17.py)
+QNAMES_ALL = QNAMES + tuple('ab_' + a for a in _AB.NAMES) + tuple('fc_' + a for a in _AB.FC_NAMES); QI_ALL = {q: i for i, q in enumerate(QNAMES_ALL)}
 LOOK_MID = np.array([-2.6913e-04, -1.9358e-01, -3.0e-03]); LOOK_HALF = np.array([1.66309e-03, 3.1022607e-01, 6.597718e-02])
 # asked for at sampling when "good" is wanted (raw units): MTF 1.35x the look floors, colour and distortion at 60% of the
 # look limits, inner steepness <= 0.54, thickest <= 0.12 f. Cost and look are left to the caller.
@@ -61,17 +66,25 @@ def quality(F, C, o, S):
     """(B, NQ) quality numbers of evaluated designs: F the model module (lens.models.get(N)), C its criteria module,
     o = F.evaluate(...) under the bar in force, S the specs. Non-finite values are clipped to the bad end."""
     B = F.BAR; lv = C.level(C.FLOOR_LOOK); f = np.asarray(S, float)[:, 0]; n = len(f)
-    r = np.nan_to_num(_np(F.mtf_score(o)) / _np(C.FLOOR_LOOK), nan=0.0).min(1)
+    r = _np(F.mtf_score(o)) / (_np(F.mtf_floors(o, C.FLOOR_LOOK)) if B.get('cells') else _np(C.FLOOR_LOOK))   # lj17: per-lens floors
+    if B.get('field9'): r = np.concatenate([r, _np(F.mtf9_score(o)) / _np(F.mtf9_floors(o, C.FLOOR_LOOK))], 1)   # lj17: the 0.9 field
+    if B.get('mtf20'): r = np.concatenate([r, _np(F.mtf20_values(o)) / B['mtf20']['look']], 1)        # lj17: 20 lp/mm alone
+    r = np.nan_to_num(r, nan=0.0).min(1)
     lat = np.nan_to_num(_np(o['lat_colour_um']), nan=1e3, posinf=1e3).max(1)
     ax = np.nan_to_num(_np(o['axial_colour_um']), nan=1e4, posinf=1e4); axl = B['ax_um'][lv] if B.get('ax_um') else 120.0
     dist = np.abs(np.nan_to_num(_np(o['desc'][:, 5]), nan=1.0, posinf=1.0))
     st = np.nan_to_num(_np(o['steep_el'])[:, 1:-1].max(1), nan=2.0) if 'steep_el' in o and o['steep_el'].shape[1] > 2 else np.zeros(n)
-    th = np.nan_to_num(_np(o['thick_el'].max(1).values), nan=1.0); cost = np.nan_to_num(_np(o['cost']), nan=1e6) / (f / 50.0) ** 3
+    th = np.nan_to_num(_np(o['thick_el'].max(1).values), nan=1.0)
+    if B.get('q_tix') and 'tix' in o: th = 0.15 * np.exp(np.nan_to_num(_np(o['tix']), nan=2.0, posinf=2.0))   # lookjob16: 'thick' column = thickness index (log)
+    cost = np.nan_to_num(_np(o['cost']), nan=1e6) / (f / 50.0) ** 3
     look = np.arcsinh((np.nan_to_num(_np(o['desc'][:, C.LOOK_IDX]), nan=0.0) - LOOK_MID) / LOOK_HALF)
-    q = np.stack([-np.log(np.clip(r, 0.02, None)), np.log(np.clip(lat, 1e-2, None) / B['lat'][lv]), np.log(np.clip(ax, 1e-1, None) / axl),
-                  np.log(np.clip(dist, 1e-5, None) / B['dist'][lv]), (st - 0.60) / 0.12, np.log(np.clip(th, 1e-3, None) / 0.15),
+    ls, ds = (_np(t) for t in F.colour_dist_scale(o)) if B.get('cells') else (1.0, 1.0)   # lj17: wide cells' colour / distortion limits
+    q = np.stack([-np.log(np.clip(r, 0.02, None)), np.log(np.clip(lat, 1e-2, None) / (B['lat'][lv] * ls)), np.log(np.clip(ax, 1e-1, None) / axl),
+                  np.log(np.clip(dist, 1e-5, None) / (B['dist'][lv] * ds)), (st - 0.60) / 0.12, np.log(np.clip(th, 1e-3, None) / 0.15),
                   np.log(np.clip(cost, 1e-3, None))], 1)
-    return np.concatenate([np.clip(q, -8.0, 8.0), np.clip(look, -8.0, 8.0)], 1)
+    out = np.concatenate([np.clip(q, -8.0, 8.0), np.clip(look, -8.0, 8.0)], 1)
+    if B.get('q_aberr'): out = np.concatenate([out, np.clip(_np(o['aberr']), -8.0, 8.0)], 1)   # NaN (rays failed) stays NaN: not given
+    return out
 
 
 class Norm:
@@ -98,8 +111,10 @@ class QNorm:
 def ask(n, qn, want=None, cost_sd=None):
     """(q, mask) for sampling n designs: `want` maps quality names to raw values (default QGOOD); `cost_sd` asks for glass
     cost that many bank standard deviations below the bank mean (None: cost left out)."""
-    want = dict(QGOOD if want is None else want); q = np.zeros((n, NQ)); m = np.zeros((n, NQ), bool)
-    for k, v in want.items(): q[:, QI[k]] = v; m[:, QI[k]] = True
+    nq = len(qn.mu) if qn is not None else NQ                                         # lookjob16: the normaliser's width (10, or 26 with aberrations)
+    want = dict(QGOOD if want is None else want); q = np.zeros((n, nq)); m = np.zeros((n, nq), bool)
+    for k, v in want.items():
+        v = np.broadcast_to(np.asarray(v, float), (n,)); q[:, QI_ALL[k]] = v; m[:, QI_ALL[k]] = np.isfinite(v)
     if cost_sd is not None: q[:, QI['cost']] = qn.mu[QI['cost']] - cost_sd * qn.sd[QI['cost']]; m[:, QI['cost']] = True
     return np.where(m, qn.fwd(q), 0.0), m
 
@@ -156,13 +171,19 @@ def loss_on(net, D, i, gen=None, p_all=0.15, p_each=0.15):
 
 
 @torch.no_grad()
-def sample(net, norm, struct_tok, S, q=None, qm=None, steps=50, guidance=1.0, seed=0, dtype=torch.float32, clip=5.0):
+def sample(net, norm, struct_tok, S, q=None, qm=None, steps=50, guidance=1.0, seed=0, dtype=torch.float32, clip=5.0, init_tok=None, t0=None, groups=None):
     """New numbers for given structures: struct_tok (B, L, NF) supplies kind and cem per token (its numbers are ignored),
     S the specs, q / qm the normalised quality numbers asked for and their mask (see ask(); None = nothing asked).
     guidance > 1: classifier-free guidance toward what was asked. Returns token rows with generated numbers and
     glass = -1 (from_tokens snaps nd, vd, dpgf to the allowed catalogue). clip: each step's estimate of the clean numbers
     is held within +-clip (normalised units; the data sit within about +-4) and the noise re-derived from it, as usual for
-    DDIM: near t = 1 the estimate divides by a tiny sqrt(alpha_bar), and small noise errors would otherwise run away."""
+    DDIM: near t = 1 the estimate divides by a tiny sqrt(alpha_bar), and small noise errors would otherwise run away.
+    init_tok, t0 (re-noising): start from the lenses in init_tok (token rows, same structures) noised to time t0 in (0, 1)
+    instead of from pure noise, and denoise from there with steps * t0 steps: t0 small keeps a lens close to the one
+    given, t0 near 1 forgets it.
+    groups (separate guidance): a list of (quality names, weight). The noise estimate becomes the unconditional one plus,
+    for each group, weight x (estimate with only that group's numbers asked - unconditional): each group of quality
+    numbers pulls with its own strength (e.g. optical quality and build quality apart). Overrides `guidance`."""
     st = np.asarray(struct_tok, float); B, L = st.shape[:2]; dev = next(net.parameters()).device
     g = torch.Generator(device=dev).manual_seed(seed)
     m = torch.tensor(field_mask(st), device=dev); kind = torch.tensor(st[..., TK.K['kind']], device=dev).long()
@@ -171,10 +192,19 @@ def sample(net, norm, struct_tok, S, q=None, qm=None, steps=50, guidance=1.0, se
     qt = torch.zeros(B, NQ, device=dev, dtype=dtype) if q is None else torch.tensor(q, device=dev, dtype=dtype)
     qmt = torch.zeros(B, NQ, device=dev, dtype=dtype) if qm is None else torch.tensor(qm, device=dev, dtype=dtype)
     z = torch.randn(B, L, NC, generator=g, device=dev, dtype=dtype) * m; ts = torch.linspace(0.999, 0.001, steps + 1, dtype=dtype, device=dev)
+    if init_tok is not None:
+        x_init = torch.tensor(np.where(m.cpu().numpy(), norm.fwd(np.asarray(init_tok, float)[..., CI]), 0.0), device=dev, dtype=dtype)
+        a0 = alpha_bar(torch.tensor(float(t0), dtype=dtype, device=dev)); z = (a0.sqrt() * x_init + (1 - a0).sqrt() * z) * m
+        ts = torch.linspace(float(t0), 0.001, max(2, int(round(steps * float(t0)))) + 1, dtype=dtype, device=dev)
     for a, b in zip(ts[:-1], ts[1:]):
         aa, ab_ = alpha_bar(a), alpha_bar(b); tt = torch.full((B,), float(a), device=dev, dtype=dtype)
-        eps = net(z, kind, cem, spec, qt, qmt, tt, real)
-        if guidance != 1.0 and qm is not None:
+        if groups is not None:
+            e0 = net(z, kind, cem, spec, torch.zeros_like(qt), torch.zeros_like(qmt), tt, real); eps = e0.clone()
+            for names_, w_ in groups:
+                gm = torch.zeros_like(qmt); gm[:, [QI[k] for k in names_]] = 1.0; gm = gm * qmt
+                eps = eps + w_ * (net(z, kind, cem, spec, qt * gm, gm, tt, real) - e0)
+        else: eps = net(z, kind, cem, spec, qt, qmt, tt, real)
+        if groups is None and guidance != 1.0 and qm is not None:
             e0 = net(z, kind, cem, spec, torch.zeros_like(qt), torch.zeros_like(qmt), tt, real); eps = e0 + guidance * (eps - e0)
         eps = eps * m; x0 = (z - (1 - aa).sqrt() * eps) / aa.sqrt()
         if clip: x0 = x0.clamp(-clip, clip); eps = (z - aa.sqrt() * x0) / (1 - aa).sqrt()
