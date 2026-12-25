@@ -16,51 +16,103 @@
    "radius_back": 670.9092,
    "thickness": 8.2537,
    "glass": "N-LAK9",
-   "air_after": 30.5035
+   "air_after": 30.5035,
+   "nd": 1.691002,
+   "nF": 1.699789430561521,
+   "nC": 1.687158793213573
   },
   {
    "radius_front": 84.5506,
    "radius_back": 42.625,
    "thickness": 5.4603,
    "glass": "N-SF1",
-   "cemented_to_next": true
+   "cemented_to_next": true,
+   "nd": 1.71736,
+   "nF": 1.734567617627861,
+   "nC": 1.7103489596550818
   },
   {
    "radius_front": 42.625,
    "radius_back": 132.5432,
    "thickness": 12.2663,
    "glass": "N-LAF21",
-   "air_after": 10.6104
+   "air_after": 10.6104,
+   "nd": 1.788,
+   "nF": 1.7995997412086422,
+   "nC": 1.783006726875405
   },
   {
    "radius_front": -474.9238,
    "radius_back": 55.0813,
    "thickness": 8.8262,
    "glass": "N-SF4",
-   "air_after": 49.3921
+   "air_after": 49.3921,
+   "nd": 1.755131,
+   "nF": 1.7747690634384963,
+   "nC": 1.7471864047768015
   },
   {
    "radius_front": 123.7222,
    "radius_back": -245.1671,
    "thickness": 4.8155,
    "glass": "N-LAF33",
-   "air_after": 20.1051
+   "air_after": 20.1051,
+   "nd": 1.785825,
+   "nF": 1.7983330836971083,
+   "nC": 1.7804944936737916
   },
   {
    "radius_front": -90.9713,
    "radius_back": 92.0105,
    "thickness": 4.1717,
    "glass": "N-LAK14",
-   "cemented_to_next": true
+   "cemented_to_next": true,
+   "nd": 1.6968,
+   "nF": 1.7055408009349962,
+   "nC": 1.6929655018194996
   },
   {
    "radius_front": 92.0105,
    "radius_back": -253.6424,
    "thickness": 7.3332,
-   "glass": "N-SF1"
+   "glass": "N-SF1",
+   "nd": 1.71736,
+   "nF": 1.734567617627861,
+   "nC": 1.7103489596550818
   }
  ],
  "back_focus": 35.2756,
+ "clear_semi_diam_mm": [
+  [
+   35.76,
+   35.41
+  ],
+  [
+   28.07,
+   25.71
+  ],
+  [
+   25.71,
+   24.15
+  ],
+  [
+   21.66,
+   19.82
+  ],
+  [
+   23.41,
+   23.39
+  ],
+  [
+   21.41,
+   21.76
+  ],
+  [
+   21.76,
+   21.89
+  ]
+ ],
  "label": "fastest 200 mm",
- "headroom": 1.3809387876004666
+ "headroom": 1.3809398126853905,
+ "wave_headroom": 1.327
 }

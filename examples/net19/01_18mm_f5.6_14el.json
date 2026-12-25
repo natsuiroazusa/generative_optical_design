@@ -12,63 +12,90 @@
    "radius_back": 15.5841,
    "thickness": 1.4979,
    "glass": "N-SK11",
-   "air_after": 7.226
+   "air_after": 7.226,
+   "nd": 1.56384,
+   "nF": 1.570284201162831,
+   "nC": 1.561010348752839
   },
   {
    "radius_front": 42.124,
    "radius_back": 19.1681,
    "thickness": 1.6957,
    "glass": "N-BASF64",
-   "air_after": 10.6561
+   "air_after": 10.6561,
+   "nd": 1.704,
+   "nF": 1.7165915441513697,
+   "nC": 1.698716461954498
   },
   {
    "radius_front": 300.8942,
    "radius_back": -15.4488,
    "thickness": 6.7645,
    "glass": "N-LAK8",
-   "cemented_to_next": true
+   "cemented_to_next": true,
+   "nd": 1.713003,
+   "nF": 1.722218945172958,
+   "nC": 1.7089738858134345
   },
   {
    "radius_front": -15.4488,
    "radius_back": 21.4499,
    "thickness": 1.539,
    "glass": "N-BAF52",
-   "air_after": 2.8774
+   "air_after": 2.8774,
+   "nd": 1.608631,
+   "nF": 1.6177936453030775,
+   "nC": 1.6047321647574875
   },
   {
    "radius_front": 30.1206,
    "radius_back": 821.274,
    "thickness": 2.5608,
    "glass": "N-SK4",
-   "air_after": 0.0977
+   "air_after": 0.0977,
+   "nd": 1.612718,
+   "nF": 1.6199917273247277,
+   "nC": 1.6095419173034118
   },
   {
    "radius_front": 27.0142,
    "radius_back": 153.3063,
    "thickness": 2.2604,
    "glass": "N-LAK8",
-   "air_after": 0.7804
+   "air_after": 0.7804,
+   "nd": 1.713003,
+   "nF": 1.722218945172958,
+   "nC": 1.7089738858134345
   },
   {
    "radius_front": 13.6509,
    "radius_back": 16.1299,
    "thickness": 1.8015,
    "glass": "N-LAK9",
-   "air_after": 1.1974
+   "air_after": 1.1974,
+   "nd": 1.691002,
+   "nF": 1.699789430561521,
+   "nC": 1.687158793213573
   },
   {
    "radius_front": 18.2862,
    "radius_back": 23.1282,
    "thickness": 1.5589,
    "glass": "N-LAK14",
-   "air_after": 0.6273
+   "air_after": 0.6273,
+   "nd": 1.6968,
+   "nF": 1.7055408009349962,
+   "nC": 1.6929655018194996
   },
   {
    "radius_front": 34.6085,
    "radius_back": -1292.4982,
    "thickness": 1.408,
    "glass": "N-LAK10",
-   "air_after": 2.9374
+   "air_after": 2.9374,
+   "nd": 1.720028,
+   "nF": 1.7299485448980878,
+   "nC": 1.7157249934046765
   },
   {
    "stop": true,
@@ -79,37 +106,111 @@
    "radius_back": 767.7657,
    "thickness": 1.0418,
    "glass": "N-PK51",
-   "cemented_to_next": true
+   "cemented_to_next": true,
+   "nd": 1.528554,
+   "nF": 1.5333291920685115,
+   "nC": 1.5264626664469791
   },
   {
    "radius_front": 767.7657,
    "radius_back": -8.7509,
    "thickness": 1.4825,
    "glass": "N-LAK9",
-   "air_after": 0.1537
+   "air_after": 0.1537,
+   "nd": 1.691002,
+   "nF": 1.699789430561521,
+   "nC": 1.687158793213573
   },
   {
    "radius_front": -7.6303,
    "radius_back": 10.8087,
    "thickness": 1.2369,
    "glass": "N-LAF36",
-   "cemented_to_next": true
+   "cemented_to_next": true,
+   "nd": 1.799518,
+   "nF": 1.8127675745932812,
+   "nC": 1.793896811184291
   },
   {
    "radius_front": 10.8087,
    "radius_back": -6.3309,
    "thickness": 3.0007,
    "glass": "N-SK16",
-   "air_after": 0.6959
+   "air_after": 0.6959,
+   "nd": 1.62041,
+   "nF": 1.6275563487810216,
+   "nC": 1.6172716598778427
   },
   {
    "radius_front": -6.0372,
    "radius_back": -17.1399,
    "thickness": 0.8864,
-   "glass": "N-BASF64"
+   "glass": "N-BASF64",
+   "nd": 1.704,
+   "nF": 1.7165915441513697,
+   "nC": 1.698716461954498
   }
  ],
  "back_focus": 20.1463,
+ "clear_semi_diam_mm": [
+  [
+   19.17,
+   14.09
+  ],
+  [
+   13.76,
+   12.12
+  ],
+  [
+   10.64,
+   10.24
+  ],
+  [
+   10.24,
+   8.59
+  ],
+  [
+   8.35,
+   8.1
+  ],
+  [
+   7.76,
+   7.38
+  ],
+  [
+   6.32,
+   5.67
+  ],
+  [
+   5.13,
+   4.54
+  ],
+  [
+   4.23,
+   3.75
+  ],
+  [
+   2.39,
+   2.46
+  ],
+  [
+   2.46,
+   2.59
+  ],
+  [
+   2.6,
+   3.41
+  ],
+  [
+   3.41,
+   3.95
+  ],
+  [
+   4.11,
+   5.06
+  ]
+ ],
  "label": "widest angle",
- "headroom": 1.7942977115119467
+ "headroom": 1.794321832717443,
+ "wave_headroom": 1.689
 }

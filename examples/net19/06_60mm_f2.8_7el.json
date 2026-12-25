@@ -16,51 +16,103 @@
    "radius_back": -836.7113,
    "thickness": 2.436,
    "glass": "N-LAK14",
-   "air_after": 8.2843
+   "air_after": 8.2843,
+   "nd": 1.6968,
+   "nF": 1.7055408009349962,
+   "nC": 1.6929655018194996
   },
   {
    "radius_front": -25.0448,
    "radius_back": 22.9842,
    "thickness": 1.143,
    "glass": "N-SF1",
-   "cemented_to_next": true
+   "cemented_to_next": true,
+   "nd": 1.71736,
+   "nF": 1.734567617627861,
+   "nC": 1.7103489596550818
   },
   {
    "radius_front": 22.9842,
    "radius_back": 154.8138,
    "thickness": 3.8916,
    "glass": "N-KZFS8",
-   "air_after": 3.9728
+   "air_after": 3.9728,
+   "nd": 1.72047,
+   "nF": 1.7351278002138062,
+   "nC": 1.714365074894224
   },
   {
    "radius_front": -65.5703,
    "radius_back": -31.6034,
    "thickness": 5.1693,
    "glass": "N-LAK8",
-   "air_after": 0.6637
+   "air_after": 0.6637,
+   "nd": 1.713003,
+   "nF": 1.722218945172958,
+   "nC": 1.7089738858134345
   },
   {
    "radius_front": 82.6561,
    "radius_back": -48.1124,
    "thickness": 5.1446,
    "glass": "N-LAF32",
-   "air_after": 18.3736
+   "air_after": 18.3736,
+   "nd": 1.794569,
+   "nF": 1.8067896575871414,
+   "nC": 1.7893369286116487
   },
   {
    "radius_front": -28.2938,
    "radius_back": -160.6944,
    "thickness": 1.2198,
    "glass": "N-KZFS8",
-   "cemented_to_next": true
+   "cemented_to_next": true,
+   "nd": 1.72047,
+   "nF": 1.7351278002138062,
+   "nC": 1.714365074894224
   },
   {
    "radius_front": -160.6944,
    "radius_back": -101.7382,
    "thickness": 1.4387,
-   "glass": "N-LAK9"
+   "glass": "N-LAK9",
+   "nd": 1.691002,
+   "nF": 1.699789430561521,
+   "nC": 1.687158793213573
   }
  ],
  "back_focus": 27.0851,
+ "clear_semi_diam_mm": [
+  [
+   10.84,
+   10.76
+  ],
+  [
+   10.2,
+   11.27
+  ],
+  [
+   11.27,
+   11.52
+  ],
+  [
+   12.48,
+   13.55
+  ],
+  [
+   14.74,
+   14.81
+  ],
+  [
+   13.81,
+   14.62
+  ],
+  [
+   14.62,
+   14.82
+  ]
+ ],
  "label": "best 60 mm f/2.8",
- "headroom": 1.2743781688266749
+ "headroom": 1.274485360614386,
+ "wave_headroom": 1.272
 }

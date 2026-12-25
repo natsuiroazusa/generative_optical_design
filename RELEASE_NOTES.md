@@ -4,6 +4,17 @@ This release adds network 19, a new network that proposes spherical camera lense
 400 mm, and the contrast hammer, a small C program that keeps improving a lens that already passes. The code stays
 MIT; the network 19 weights are for research and other non-commercial use (CC BY-NC 4.0).
 
+## After v0.12.0
+
+- 2026-12-25, `examples/net19/` refreshed: clear apertures sized for the beams the rules judge (the first files cut
+  the corner beam of the 18 mm), pictures and a new `contrast.csv` from a wave calculation, sections drawn with each
+  surface ground to its own clear aperture (flat beyond, no sharp rims), the 400 mm f/4 replaced by one that passes
+  the wave calculation too, and the 28 mm's iris moved 0.001 mm back (at the four decimals of the first file the
+  package read it as invalid). The GUI's Zemax and CODE V export now lists 12 fields packed towards the corner (the
+  most that OpticStudio's student edition reads), sets the vignetting factors to the rules' beams (wider towards the
+  corner from 100 mm up), turns ray aiming on beyond 20 degrees half field, and writes clear apertures as fixed only
+  when the prescription gives them. The package and its rules are unchanged.
+
 ## What's new
 
 - **Network 19** `seqgen19_104M.pt` (418 MB, CC BY-NC 4.0): a diffusion model with a transformer denoiser, 104.4

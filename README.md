@@ -146,7 +146,8 @@ were the hard part: 50 mm f/2 gave none of 12.
 ## Examples
 
 `examples/net19/`: 12 designs of network 19's held-out test, 18 to 400 mm, judged under its rules (`lj19bfadi` with
-the sound-form check), each as JSON, Zemax .zmx and a picture with its MTF across the field. `examples/lookjob17/`: 10 designs of the v0.11.0 network's held-out test, judged under its rules
+the sound-form check) and again by a wave calculation of the same rules, each as JSON with clear apertures, Zemax .zmx
+and a picture with its MTF across the field (refreshed after v0.12.0; its README says what changed). `examples/lookjob17/`: 10 designs of the v0.11.0 network's held-out test, judged under its rules
 (`lj17fadi`). `examples/lens_*.json` are two earlier examples, good under the older rules (`bar='lj14r'`).
 
 ## How it works
