@@ -20,9 +20,10 @@ _NET = dict(path=None, obj=None, err=None, key=None); _LOCK = threading.Lock()
 NETS = {}          # key -> dict(path, label, obj): every checkpoint found; _NET mirrors the selected one
 GUI_DIR = os.path.dirname(os.path.abspath(__file__))
 # checkpoints looked for next to the GUI (and in ~/Downloads), newest round first
-AUTO = [('lookjob17', ('seqgen17_102M.pt', 'net17.pt')), ('lookjob16', ('net_lookjob16.pt', 'net16.pt')), ('lookjob15', ('net15.pt', 'net.pt'))]
-N_MAX = {'lookjob17': 14}                     # element counts a network proposes (older rounds: 4-10)
-LABELS = {'lookjob17': 'lookjob17 network (Denoiser15 1024x8, 102.4M, 4-14 elements, trained 2026-12-21; asked for "good under lj16", aberrations 0 from 6 elements)',
+AUTO = [('net19', ('seqgen19_104M.pt', 'net19.pt')), ('lookjob17', ('seqgen17_102M.pt', 'net17.pt')), ('lookjob16', ('net_lookjob16.pt', 'net16.pt')), ('lookjob15', ('net15.pt', 'net.pt'))]
+N_MAX = {'net19': 14, 'lookjob17': 14}        # element counts a network proposes (older rounds: 4-10)
+LABELS = {'net19': 'network 19 (Denoiser15 1024x8, 104.4M, 4-14 elements, 14-400 mm, trained 2026-12-24; buildable cemented groups, colour and length asks)',
+          'lookjob17': 'lookjob17 network (Denoiser15 1024x8, 102.4M, 4-14 elements, trained 2026-12-21; asked for "good under lj16", aberrations 0 from 6 elements)',
           'lookjob16': 'lookjob16 Job B network (Denoiser15 576x12, 48.5M, sound forms + aberration inputs, bar lj17fa)',
           'lookjob15': 'lookjob15 Job B network (Denoiser15, trained 2026-12-17, 45,776 steps; asked for "good under lj16")'}
 
@@ -57,12 +58,13 @@ def _lens_pkg():
 
 
 def _round_of(path):
-    """'lookjob17' when the checkpoint takes 16-element token rows, 'lookjob16' when it has the aberration inputs (26
-    quality numbers), else 'lookjob15'."""
+    """'net19' when the checkpoint takes 16-element token rows and knows the colour limits (45 quality numbers),
+    'lookjob17' with 16-element rows and fewer, 'lookjob16' when it has the aberration inputs (26 quality numbers), else
+    'lookjob15'."""
     try:
         import torch
         d = torch.load(path, map_location='cpu', weights_only=True); cfg = d.get('cfg', {}); nq = cfg.get('nq') or (len(d['qmu']) if 'qmu' in d else 10)
-        if int(cfg.get('lmax', 12)) > 12: return 'lookjob17'
+        if int(cfg.get('lmax', 12)) > 12: return 'net19' if int(nq) >= 45 else 'lookjob17'
         return 'lookjob16' if int(nq) > 10 else 'lookjob15'
     except Exception:
         return _round_of_name(path)
@@ -70,7 +72,7 @@ def _round_of(path):
 
 def _round_of_name(path):
     name = os.path.basename(path)
-    return 'lookjob17' if '17' in name else 'lookjob16' if '16' in name else 'lookjob15'
+    return 'net19' if '19' in name else 'lookjob17' if '17' in name else 'lookjob16' if '16' in name else 'lookjob15'
 
 
 def configure(path, extra=()):
@@ -140,13 +142,14 @@ def _load():
 
 
 def barcheck(p):
-    """The package's own judge (lens.api.check, 1,024 rays) under lj17, lj17r (and lj16 for reference)."""
+    """The package's own judge (lens.api.check, 1,024 rays) under lj19 (network 19's verdict: lj19bfadi with the sound
+    form), lj17, lj17r (and lj16 for reference)."""
     if not barcheck_available(): return dict(available=False, message='needs torch (pip install torch) for the exact bar check')
     api, TK, S15, TG, PL = _lens_pkg()
     q = {k: v for k, v in p.items() if k not in ('focus_shift_mm',)}
     lz = api.from_prescription(q); out = dict(available=True)
-    for bar in ('lj17', 'lj17r', 'lj16'):
-        r = api.check(lz, bar=bar); out[bar] = dict(level=r['level'], headroom=r['mtf_headroom'], failed=r['failed_rules'], checks=r['checks'])
+    for key, bar, sound in (('lj19', 'lj19bfadi', True), ('lj17', 'lj17', False), ('lj17r', 'lj17r', False), ('lj16', 'lj16', False)):
+        r = api.check(lz, bar=bar, sound=sound); out[key] = dict(level=r['level'], headroom=r['mtf_headroom'], failed=r['failed_rules'], checks=r['checks'])
     return out
 
 
@@ -288,10 +291,10 @@ def generate(f, fno, layouts, n_per=4, seed=0, hf=None, bf=(20.0, None)):
 
 
 def search_finish(presc, iters=30):
-    """The search's own finish of raw samples, as the lookjob17 test did it (lens.pipeline): lens.preopt (third-order and
-    ray pre-opt with the thickness pull), then the package's batched polish (criteria.polish, 30 LM steps) under the
-    design bar lj17fa, every sample (no screen). Returns prescriptions
-    (None where a lens fails to convert). CPU: about a second per lens."""
+    """The search's own finish of raw samples, by the selected network's test (lens.pipeline.finish, no screen): network
+    19 pre-optimises (real-ray blur stage up to 36.5 mm) and polishes under lj19befadi the samples that do not pass yet;
+    lookjob17 pre-optimises and polishes every sample under lj17fa. Returns prescriptions (None where a lens fails to
+    convert). CPU: a few seconds per lens."""
     api, TK, S15, TG, PL = _lens_pkg(); from lens import preopt as PO, models, pipeline as PIPE
     lz = []
     for p in presc:
@@ -301,12 +304,10 @@ def search_finish(presc, iters=30):
     for i, z in enumerate(lz):
         if z is not None: groups.setdefault(int(z.N), []).append(i)
     for N, idx in groups.items():
-        F = models.get(N); C = models.criteria(N); F.set_bar(PIPE.DESIGN_BAR)        # as the lookjob17 test: lj17fa
         X = np.stack([np.asarray(lz[i].X, float) for i in idx]); G = np.stack([np.asarray(lz[i].G) for i in idx])
         T = np.array([int(lz[i].T) for i in idx]); S = np.stack([np.asarray(lz[i].S, float) for i in idx])
         try:
-            XP = PO.preopt(N, X, G, T, S, PIPE.PREOPT)[0]
-            X1, _ = C.polish(XP, G, T, S, iters, C.FLOOR_STRICT, push=C.PUSH)
+            X1 = PIPE.finish(N, X, G, T, S, cut=0.0, iters=iters, procedure='net19' if _NET.get('key') == 'net19' else 'lookjob17')[0]
             X1 = X1.detach().cpu().numpy() if hasattr(X1, 'detach') else np.asarray(X1)
         except Exception:
             continue

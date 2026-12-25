@@ -1,0 +1,20 @@
+Licence of the network 19 weights
+
+The file seqgen19_104M.pt (network 19, attached to the v0.12.0 release and later releases that name this file) is
+licensed under the Creative Commons Attribution-NonCommercial 4.0 International licence (CC BY-NC 4.0).
+
+Copyright (c) 2026 natsuiroazusa
+
+In short (the legal text below governs): you may copy, share and adapt the weights for research, teaching and other
+non-commercial purposes, provided you give appropriate credit, link to the licence and say if you made changes.
+Commercial use of the weights, for example in a product or a paid service, needs a separate licence from the copyright
+holder; ask through the repository's issues.
+
+Full legal text: https://creativecommons.org/licenses/by-nc/4.0/legalcode
+
+What this licence covers and what it does not:
+
+- It covers the network weights in seqgen19_104M.pt only.
+- The source code in this repository, including lens/hammer.c, stays under the MIT licence (LICENSE).
+- The lookjob17 network (seqgen17_102M.pt) released with v0.11.0 stays under the MIT licence it was released with.
+- The example designs in examples/ are licensed under CC BY 4.0, as stated in each folder's README.

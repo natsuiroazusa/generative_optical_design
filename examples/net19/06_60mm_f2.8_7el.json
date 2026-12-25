@@ -1,0 +1,66 @@
+{
+ "name": "network 19 test pick 6: best 60 mm f/2.8",
+ "focal_length": 60.0,
+ "f_number": 2.799999952316284,
+ "half_field_deg": 19.8242,
+ "back_focus_min": 25.0,
+ "back_focus_max": 38.0,
+ "layout": "| A BC D E FG",
+ "sequence": [
+  {
+   "stop": true,
+   "air_after": 2.9195
+  },
+  {
+   "radius_front": 44.2147,
+   "radius_back": -836.7113,
+   "thickness": 2.436,
+   "glass": "N-LAK14",
+   "air_after": 8.2843
+  },
+  {
+   "radius_front": -25.0448,
+   "radius_back": 22.9842,
+   "thickness": 1.143,
+   "glass": "N-SF1",
+   "cemented_to_next": true
+  },
+  {
+   "radius_front": 22.9842,
+   "radius_back": 154.8138,
+   "thickness": 3.8916,
+   "glass": "N-KZFS8",
+   "air_after": 3.9728
+  },
+  {
+   "radius_front": -65.5703,
+   "radius_back": -31.6034,
+   "thickness": 5.1693,
+   "glass": "N-LAK8",
+   "air_after": 0.6637
+  },
+  {
+   "radius_front": 82.6561,
+   "radius_back": -48.1124,
+   "thickness": 5.1446,
+   "glass": "N-LAF32",
+   "air_after": 18.3736
+  },
+  {
+   "radius_front": -28.2938,
+   "radius_back": -160.6944,
+   "thickness": 1.2198,
+   "glass": "N-KZFS8",
+   "cemented_to_next": true
+  },
+  {
+   "radius_front": -160.6944,
+   "radius_back": -101.7382,
+   "thickness": 1.4387,
+   "glass": "N-LAK9"
+  }
+ ],
+ "back_focus": 27.0851,
+ "label": "best 60 mm f/2.8",
+ "headroom": 1.2743781688266749
+}

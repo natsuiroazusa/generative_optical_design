@@ -20,7 +20,7 @@ A prescription (see examples/) lists the elements front to back and the aperture
 
 Radii in mm (positive: centre of curvature behind the surface; null for flat); thickness and air in mm. The last air
 space is not needed: the image sits at the paraxial focus. A glass is a name from the catalogue (`python -m lens glasses`)
-or {"nd": ..., "vd": ...}, which takes the nearest catalogue glass. Only spherical surfaces; 3 to 14 elements (the lookjob17 network proposes 4 to 14).
+or {"nd": ..., "vd": ...}, which takes the nearest catalogue glass. Only spherical surfaces; 3 to 14 elements (the networks propose 4 to 14).
 
 Set TESSAR_DEVICE (cpu / cuda) before the first import from `lens` to choose the device; by default this module picks
 cuda when available. Everything is traced in float64."""
@@ -165,9 +165,11 @@ def rule_names(F, t, spec):
     return names
 
 
-def check(lens, nray=1024, bar=BAR):
+def check(lens, nray=1024, bar=BAR, sound=False):
     """Every check of the bar on one lens: level ('good', 'look', 'valid' or 'invalid'), MTF figures, colour,
-    distortion, relative illumination, geometry, and the rules it fails."""
+    distortion, relative illumination, geometry, and the rules it fails. The sound-form check (thickness index at most
+    0.60, thickest element at most 0.25 x max(f, 47.6 mm)) is always reported; with sound=True (network 19's verdict,
+    bar 'lj19bfadi') good and look-level also need it."""
     F, C = _model(lens.N, bar); S = np.asarray(lens.S, float)[None]
     o = F.evaluate(np.asarray(lens.X, float)[None], np.asarray(lens.G)[None], np.array([int(lens.T)]), S, nray=nray)
     np_ = lambda v: v.detach().cpu().numpy() if hasattr(v, 'detach') else np.asarray(v)
@@ -189,10 +191,14 @@ def check(lens, nray=1024, bar=BAR):
     checks.append(dict(check='distortion (%)', value=100 * float(np_(o['desc'])[0, 5]), good_within=100 * float(dg), look_within=100 * float(dl)))
     M = np_(o['margins'])[0]; names = rule_names(F, lens.T, lens.S)
     failed = [dict(rule=names[i] if i < len(names) else f'rule {i}', margin=float(M[i])) for i in np.flatnonzero(M < 0)]
+    tix = float(np_(o['tix'])[0]) if 'tix' in o else float('nan')
+    sf = bool(np.nan_to_num(tix, nan=9.0) <= PIPE.TIX_MAX) and not bool(PIPE.thick_over(lens.N, np.asarray(lens.X, float)[None], np.asarray(lens.G)[None], np.array([int(lens.T)]), S)[0])
+    if sound: good, look = good and sf, look and sf
     rep = dict(level='good' if good else 'look' if look else 'valid' if valid else 'invalid', rays_traced=rays, bar=bar, rays_per_field=nray,
                layout=lens.layout, elements=lens.N, spec=dict(focal_length=float(S[0, 0]), f_number=float(S[0, 1]), half_field_deg=float(S[0, 2])),
                mtf_headroom=float(PIPE.headroom(F, C, o)[0]), checks=checks, failed_rules=failed,
-               back_focus_mm=float(np_(o['bf_mm'])[0]), length_mm=float(np_(o['track_f'])[0]) * float(S[0, 0]), glass_cost=float(np_(o['cost'])[0]))
+               back_focus_mm=float(np_(o['bf_mm'])[0]), length_mm=float(np_(o['track_f'])[0]) * float(S[0, 0]), glass_cost=float(np_(o['cost'])[0]),
+               sound_form=sf, thickness_index=tix, sound_in_level=bool(sound))
     if 'ri_ev' in o:
         rep['relative_illumination_ev'] = dict(field_07=float(np_(o['ri_ev'])[0, 0]), corner=float(np_(o['ri_ev'])[0, 1]),
                                                floor_corner=float(np_(o['ri_floor_ev'])[0, 1]), pupil_fraction_corner=float(np_(o['pupil_frac'])[0, 1]))
@@ -259,7 +265,7 @@ def air_gaps(lens, bar=BAR, margin=None, clear=1.02):
 
 def load_network(path, device=None):
     """(network, normalisation, quality normalisation) from a trained checkpoint: the lookjob17 network
-    (lens.seqgen15.Denoiser15, e.g. seqgen17_102M.pt) or an older lens.seqgen.TokenDenoiser."""
+    (lens.seqgen15.Denoiser15: network 19, seqgen19_104M.pt, or lookjob17, seqgen17_102M.pt) or an older lens.seqgen.TokenDenoiser."""
     import torch
     from lens import seqgen as SG
     d = torch.load(path, map_location=device or TG.DEV, weights_only=True)
@@ -274,26 +280,33 @@ def layouts(N):
     return list(models.get(N).NAMES)
 
 
-def design(focal_length, f_number, elements, layout=None, n=64, network=None, polish_iters=30, bar=BAR, seed=0, steps=50, back_focus_min=None):
+def design(focal_length, f_number, elements, layout=None, n=64, network=None, polish_iters=30, bar=None, seed=0, steps=50, back_focus_min=None,
+           finisher='polish'):
     """Candidate lenses for a spec, best first, each with its check() report. Starts: proposals of a trained network
     (network = path to a checkpoint, or the tuple load_network returns) or, without one, random valid designs.
-    With the lookjob17 network (seqgen17_102M.pt) the starts go through lens.pipeline: pre-optimisation, a 256-ray
-    screen, 30 polish steps under lj17fa, and the check under `bar`; only screened starts are polished. With an older
-    network or none, every start is polished (Levenberg-Marquardt, layout and glasses fixed) and checked with 1,024
-    rays. layout: a name from layouts(elements) or None (layouts drawn at random)."""
+    With network 19 (seqgen19_104M.pt) or the lookjob17 network (seqgen17_102M.pt) the starts go through
+    lens.pipeline, by the procedure of that network's test (pipeline.PROCEDURES): network 19 pre-optimises (the
+    real-ray blur stage up to 36.5 mm), polishes under lj19befadi only the starts that do not pass yet, and checks under
+    lj19bfadi with the sound-form check; lookjob17 screens at 256 rays, polishes under lj17fa and checks under lj17fadi.
+    bar: the verdict bar (default: the network's). With an older network or none, every start is polished
+    (Levenberg-Marquardt, layout and glasses fixed) and checked with 1,024 rays under BAR. layout: a name from
+    layouts(elements) or None (layouts drawn at random; network 19: buildable layouts only). finisher='hammer' (network
+    19, needs a C compiler): the contrast hammer instead of the polish (lens.pipeline.finish)."""
     import torch
     from lens import seqgen as SG
     if back_focus_min is None: back_focus_min = float(models.get(4).BF_MIN_MM)
     if network is not None:
         net = load_network(network) if isinstance(network, str) else network
         if net[0].__class__.__name__ == 'Denoiser15':
-            res = PIPE.design(net, focal_length, f_number, elements, layout=layout, n=n, seed=seed, steps=steps, back_focus_min=back_focus_min, keep_all=True)
-            out = [(r['lens'], check(r['lens'], bar=bar)) for r in res]
+            proc = PIPE.procedure_of(net); P = PIPE.PROCEDURES[proc]
+            res = PIPE.design(net, focal_length, f_number, elements, layout=layout, n=n, seed=seed, steps=steps, back_focus_min=back_focus_min, keep_all=True,
+                              finisher=finisher)
+            out = [(r['lens'], check(r['lens'], bar=bar or P['bar'], sound=P['sound_in_good'])) for r in res]
             rank = {'good': 3, 'look': 2, 'valid': 1, 'invalid': 0}
             out.sort(key=lambda z: (rank[z[1]['level']], z[1]['mtf_headroom']), reverse=True)
             return out
         network = net
-    N = int(elements); F, C = _model(N, bar); rng = np.random.default_rng(seed)
+    bar = bar or BAR; N = int(elements); F, C = _model(N, bar); rng = np.random.default_rng(seed)
     if layout is None: T = rng.integers(0, F.NT, n)
     else:
         names = list(F.NAMES)

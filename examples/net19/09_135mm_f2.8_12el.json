@@ -1,0 +1,101 @@
+{
+ "name": "network 19 test pick 9: fastest 135 mm",
+ "focal_length": 135.0,
+ "f_number": 2.799999952316284,
+ "half_field_deg": 9.1027,
+ "back_focus_min": 38.0,
+ "back_focus_max": null,
+ "layout": "A BCD E | F G HI J KL",
+ "sequence": [
+  {
+   "radius_front": 68.4791,
+   "radius_back": 365.6541,
+   "thickness": 5.9296,
+   "glass": "N-SK4",
+   "air_after": 0.1779
+  },
+  {
+   "radius_front": 52.6644,
+   "radius_back": 143.4101,
+   "thickness": 12.9175,
+   "glass": "N-BAK1",
+   "cemented_to_next": true
+  },
+  {
+   "radius_front": 143.4101,
+   "radius_back": 29.8587,
+   "thickness": 7.5986,
+   "glass": "SF2",
+   "cemented_to_next": true
+  },
+  {
+   "radius_front": 29.8587,
+   "radius_back": 116.3357,
+   "thickness": 7.9384,
+   "glass": "N-FK58",
+   "air_after": 4.8714
+  },
+  {
+   "radius_front": -4550.9368,
+   "radius_back": 380.2065,
+   "thickness": 1.3683,
+   "glass": "N-LAF36",
+   "air_after": 6.6018
+  },
+  {
+   "stop": true,
+   "air_after": 11.9
+  },
+  {
+   "radius_front": -147.2715,
+   "radius_back": 36.0081,
+   "thickness": 1.3419,
+   "glass": "N-K5",
+   "air_after": 1.7841
+  },
+  {
+   "radius_front": 369.1977,
+   "radius_back": -5818.6158,
+   "thickness": 1.4447,
+   "glass": "N-PSK53",
+   "air_after": 11.2704
+  },
+  {
+   "radius_front": 121.3693,
+   "radius_back": 31.1768,
+   "thickness": 1.409,
+   "glass": "F2",
+   "cemented_to_next": true
+  },
+  {
+   "radius_front": 31.1768,
+   "radius_back": -128.3137,
+   "thickness": 5.8461,
+   "glass": "N-LAF33",
+   "air_after": 5.4506
+  },
+  {
+   "radius_front": -46.2807,
+   "radius_back": -83.735,
+   "thickness": 1.4268,
+   "glass": "N-SK14",
+   "air_after": 0.2851
+  },
+  {
+   "radius_front": -122.1191,
+   "radius_back": -248.2846,
+   "thickness": 1.4196,
+   "glass": "N-SK2",
+   "cemented_to_next": true
+  },
+  {
+   "radius_front": -248.2846,
+   "radius_back": -98.4941,
+   "thickness": 2.0445,
+   "glass": "SF2"
+  }
+ ],
+ "back_focus": 38.561,
+ "label": "fastest 135 mm",
+ "headroom": 1.2196742803519123
+}

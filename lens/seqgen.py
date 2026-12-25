@@ -19,8 +19,14 @@ spacing after a cemented element) are excluded from the loss and held at zero.""
 import math, numpy as np, torch, torch.nn as nn
 from lens import tokens as TK, glass as TG
 
-CONT = ('c_front', 'c_back', 'thick', 'space', 'nd', 'vd', 'dpgf')    # the numbers the model generates
+CONT0 = ('c_front', 'c_back', 'thick', 'space', 'nd', 'vd', 'dpgf')   # the numbers the model generates
+# Round B: LJ_ASPH=1 (set before import) adds the four asphere fields (tokens.ASPH_FIELDS) as generated numbers. Older
+# networks are widened on load (seqgen15.load_net: zero weights for the new fields), and an asphere field is 0 in normalised
+# units exactly when the surface is spherical (its mean is held at 0), so a widened network gives the same numbers.
+ASPH = __import__('os').environ.get('LJ_ASPH', '0') == '1'
+CONT = CONT0 + (TK.ASPH_FIELDS if ASPH else ()); NC0 = len(CONT0); ASPH_I = list(range(NC0, len(CONT)))
 CI = [TK.K[f] for f in CONT]; NC = len(CONT); L_MAX = 12; NS = 6
+ASPH_SD = 1.0         # spread of the asphere fields for a widened network (X units; refit by Norm on a bank with aspheres)
 # Quality numbers (<= 0 means within the look-level limit of the bar, except steep and cost):
 #   mtf   -log(min MTF figure / look floor)          lat   log(max lateral colour / look limit)
 #   ax    log(axial colour blur um / look limit)     dist  log(|distortion| / look limit)
@@ -31,8 +37,11 @@ QNAMES = ('mtf', 'lat', 'ax', 'dist', 'steep', 'thick', 'cost', 'look0', 'look1'
 # lookjob16: bars with q_aberr append the 16 signed aberration numbers (lens.aberr.NAMES, here 'ab_<name>') after these.
 # Networks and quality normalisers carry their own width; QI_ALL names every column.
 from lens import aberr as _AB
-# lookjob17: + 14 field-curve numbers (bank post-pass, jobs/lookjob17/aberr17.py)
+# lookjob17: + 14 field-curve numbers (a post-pass over the bank, lens/aberr.py)
 QNAMES_ALL = QNAMES + tuple('ab_' + a for a in _AB.NAMES) + tuple('fc_' + a for a in _AB.FC_NAMES); QI_ALL = {q: i for i, q in enumerate(QNAMES_ALL)}
+QI_ALL['len'] = len(QNAMES_ALL)   # tune17: length index column after the field curves (train17 LJ_TUNE_LEN=1)
+# next bank (train17 LJ_COL=1): log(value / limit) of colour spherical, axial colour, violet and centre contrast (labels of the bank, not included), 0 = at the limit
+QNAMES_COL = ('col_sph', 'col_ax', 'col_vio', 'col_ctr'); QI_ALL.update({q: len(QNAMES_ALL) + 1 + i for i, q in enumerate(QNAMES_COL)})
 LOOK_MID = np.array([-2.6913e-04, -1.9358e-01, -3.0e-03]); LOOK_HALF = np.array([1.66309e-03, 3.1022607e-01, 6.597718e-02])
 # asked for at sampling when "good" is wanted (raw units): MTF 1.35x the look floors, colour and distortion at 60% of the
 # look limits, inner steepness <= 0.54, thickest <= 0.12 f. Cost and look are left to the caller.
@@ -48,8 +57,10 @@ def field_mask(tok):
     real = kind != TK.PAD; last = np.zeros_like(real)
     n = real.sum(1); last[np.arange(len(tok)), n - 1] = True
     m = np.zeros(tok.shape[:2] + (NC,), bool)
+    after_cem = np.zeros_like(elem); after_cem[:, 1:] = elem[:, :-1] & (tok[:, :-1, TK.K['cem']] > 0.5)
     for j, f in enumerate(CONT):
         if f == 'space': m[..., j] = real & ~last & ~(elem & (tok[..., TK.K['cem']] > 0.5))
+        elif f in ('a4f', 'a6f'): m[..., j] = elem & ~after_cem          # a cemented joint's asphere is on the back of the element in front
         else: m[..., j] = elem
     return m
 
@@ -91,9 +102,11 @@ class Norm:
     """Per-field mean and spread over the tokens where the field exists."""
     def __init__(self, tok=None, d=None):
         if d is not None: self.mu, self.sd = np.asarray(d['mu']), np.asarray(d['sd']); return
-        x = np.asarray(tok)[..., CI]; m = field_mask(tok)
+        tok = TK.widen(tok) if ASPH else np.asarray(tok); x = tok[..., CI]; m = field_mask(tok)
         self.mu = np.array([x[..., j][m[..., j]].mean() for j in range(NC)])
         self.sd = np.array([x[..., j][m[..., j]].std() + 1e-6 for j in range(NC)])
+        for j in ASPH_I:                                                # spherical = 0: mean 0, spread over the aspheric surfaces only
+            v = x[..., j][m[..., j] & (x[..., j] != 0)]; self.mu[j] = 0.0; self.sd[j] = (np.sqrt((v * v).mean()) if len(v) else ASPH_SD) + 1e-9
     def fwd(self, x): return (x - self.mu) / self.sd
     def inv(self, z): return z * self.sd + self.mu
     def state(self): return dict(mu=self.mu, sd=self.sd)

@@ -1,0 +1,115 @@
+{
+ "name": "network 19 test pick 1: widest angle",
+ "focal_length": 18.0,
+ "f_number": 5.599999904632568,
+ "half_field_deg": 50.2335,
+ "back_focus_min": 20.0,
+ "back_focus_max": 1000.0,
+ "layout": "A B CD E F G H I | JK LM N",
+ "sequence": [
+  {
+   "radius_front": 40.8889,
+   "radius_back": 15.5841,
+   "thickness": 1.4979,
+   "glass": "N-SK11",
+   "air_after": 7.226
+  },
+  {
+   "radius_front": 42.124,
+   "radius_back": 19.1681,
+   "thickness": 1.6957,
+   "glass": "N-BASF64",
+   "air_after": 10.6561
+  },
+  {
+   "radius_front": 300.8942,
+   "radius_back": -15.4488,
+   "thickness": 6.7645,
+   "glass": "N-LAK8",
+   "cemented_to_next": true
+  },
+  {
+   "radius_front": -15.4488,
+   "radius_back": 21.4499,
+   "thickness": 1.539,
+   "glass": "N-BAF52",
+   "air_after": 2.8774
+  },
+  {
+   "radius_front": 30.1206,
+   "radius_back": 821.274,
+   "thickness": 2.5608,
+   "glass": "N-SK4",
+   "air_after": 0.0977
+  },
+  {
+   "radius_front": 27.0142,
+   "radius_back": 153.3063,
+   "thickness": 2.2604,
+   "glass": "N-LAK8",
+   "air_after": 0.7804
+  },
+  {
+   "radius_front": 13.6509,
+   "radius_back": 16.1299,
+   "thickness": 1.8015,
+   "glass": "N-LAK9",
+   "air_after": 1.1974
+  },
+  {
+   "radius_front": 18.2862,
+   "radius_back": 23.1282,
+   "thickness": 1.5589,
+   "glass": "N-LAK14",
+   "air_after": 0.6273
+  },
+  {
+   "radius_front": 34.6085,
+   "radius_back": -1292.4982,
+   "thickness": 1.408,
+   "glass": "N-LAK10",
+   "air_after": 2.9374
+  },
+  {
+   "stop": true,
+   "air_after": 0.8641
+  },
+  {
+   "radius_front": -66.7061,
+   "radius_back": 767.7657,
+   "thickness": 1.0418,
+   "glass": "N-PK51",
+   "cemented_to_next": true
+  },
+  {
+   "radius_front": 767.7657,
+   "radius_back": -8.7509,
+   "thickness": 1.4825,
+   "glass": "N-LAK9",
+   "air_after": 0.1537
+  },
+  {
+   "radius_front": -7.6303,
+   "radius_back": 10.8087,
+   "thickness": 1.2369,
+   "glass": "N-LAF36",
+   "cemented_to_next": true
+  },
+  {
+   "radius_front": 10.8087,
+   "radius_back": -6.3309,
+   "thickness": 3.0007,
+   "glass": "N-SK16",
+   "air_after": 0.6959
+  },
+  {
+   "radius_front": -6.0372,
+   "radius_back": -17.1399,
+   "thickness": 0.8864,
+   "glass": "N-BASF64"
+  }
+ ],
+ "back_focus": 20.1463,
+ "label": "widest angle",
+ "headroom": 1.7942977115119467
+}

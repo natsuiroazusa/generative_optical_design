@@ -1,0 +1,59 @@
+{
+ "name": "network 19 test pick 7: fastest 90 mm",
+ "focal_length": 90.0,
+ "f_number": 1.7999999523162842,
+ "half_field_deg": 13.5138,
+ "back_focus_min": 25.0,
+ "back_focus_max": 38.0,
+ "layout": "A BCD | E F",
+ "sequence": [
+  {
+   "radius_front": 62.2946,
+   "radius_back": 320.2196,
+   "thickness": 7.9516,
+   "glass": "N-LAK33B",
+   "air_after": 0.446
+  },
+  {
+   "radius_front": 40.8263,
+   "radius_back": -112.6484,
+   "thickness": 14.3235,
+   "glass": "N-FK51A",
+   "cemented_to_next": true
+  },
+  {
+   "radius_front": -112.6484,
+   "radius_back": -11877.5719,
+   "thickness": 6.7897,
+   "glass": "SF6",
+   "cemented_to_next": true
+  },
+  {
+   "radius_front": -11877.5719,
+   "radius_back": 31.8753,
+   "thickness": 5.296,
+   "glass": "N-LAF36",
+   "air_after": 12.1185
+  },
+  {
+   "stop": true,
+   "air_after": 10.1038
+  },
+  {
+   "radius_front": 62.4169,
+   "radius_back": -66.6336,
+   "thickness": 9.2747,
+   "glass": "N-LASF41",
+   "air_after": 11.186
+  },
+  {
+   "radius_front": -39.1237,
+   "radius_back": 770.4142,
+   "thickness": 1.2161,
+   "glass": "N-SF10"
+  }
+ ],
+ "back_focus": 25.0159,
+ "label": "fastest 90 mm",
+ "headroom": 1.1770404443281517
+}

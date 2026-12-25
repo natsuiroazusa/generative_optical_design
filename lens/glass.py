@@ -66,9 +66,10 @@ def entrance_pupil(curv, thick, n):
         Y, U = paraxial(curv, thick, n, 0, y0, u0, upto=STOP); return Y[-1] + thick[:, STOP - 1] * U[-1]
     return h_at_stop(torch.zeros(B), torch.ones(B)) / h_at_stop(torch.ones(B), torch.zeros(B))
 def launch(zep, fno, th_deg, px, py):
+    """Rays through entrance-pupil points px, py (R,) or (B, R) at field angle th_deg (B,), or (B, R) for one angle per ray."""
     B = zep.shape[0]; px = T(px, DT); py = T(py, DT)
     if px.dim() == 1: px = px[None].expand(B, -1); py = py[None].expand(B, -1)
-    R = px.shape[1]; th = torch.deg2rad(th_deg)[:, None].expand(B, R); r = (0.5 / fno)[:, None]
+    R = px.shape[1]; th = torch.deg2rad(th_deg); th = th if th.dim() == 2 else th[:, None].expand(B, R); r = (0.5 / fno)[:, None]
     D = torch.stack([torch.zeros(B, R), torch.sin(th), torch.cos(th)], -1)
     P = torch.stack([px * r, py * r, zep[:, None].expand(B, R)], -1); t = (P[..., 2] + 1.0) / D[..., 2]
     return P - t[..., None] * D, D

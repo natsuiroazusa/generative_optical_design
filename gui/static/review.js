@@ -36,7 +36,7 @@ let NOTE_KEY_P = null;
 function genInfo() {
   const st = S.status && S.status.model;
   $('#genNet').textContent = st && st.available ? `network: ${st.label || st.message}. Raw samples as the network gives them, then the search's own finish.`
-    : 'No network checkpoint is loaded, so generation is off. Put the network next to the GUI as gui/seqgen17_102M.pt (or start with --net path) and restart.';
+    : 'No network checkpoint is loaded, so generation is off. Put the network next to the GUI as gui/seqgen19_104M.pt (or start with --net path) and restart.';
   $('#btnGen').disabled = !(st && st.available);
 }
 function genCard(box, r, which) {

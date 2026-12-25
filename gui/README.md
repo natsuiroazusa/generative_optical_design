@@ -23,8 +23,9 @@ The first run makes `gui/.venv` and installs numpy and torch (needs the internet
 two). Then the browser opens at http://127.0.0.1:8765. Close the terminal window or press Ctrl-C to stop.
 
 Options: `--port 8766`, `--no-torch` (skip torch: exact search and the built-in lj17 numbers still work),
-`--net path/to/seqgen17_102M.pt` (the network), `--no-browser`. A network file named `seqgen17_102M.pt` in this folder
-or in `~/Downloads` is picked up by itself.
+`--net path/to/seqgen19_104M.pt` (the network), `--no-browser`. A network file named `seqgen19_104M.pt` (network 19,
+v0.12.0) or `seqgen17_102M.pt` (lookjob17, v0.11.0) in this folder or in `~/Downloads` is picked up by itself; with
+both, network 19 is used.
 
 Windows: double-click **`start.bat`** in this folder (or run `gui\start.bat` in a terminal; same options). It uses, in
 order, the Python in `LENS_PY`, `gui\.venv`, or a `venv` folder two levels up; with none of them it makes `gui\.venv`
@@ -107,11 +108,13 @@ polish tune to the estimator's noise).
 
 ## The network plug-in (gui/model_plugin.py)
 
-With torch and the network (`--net`, or `seqgen17_102M.pt` next to the GUI):
+With torch and a network (`--net`, or `seqgen19_104M.pt` / `seqgen17_102M.pt` next to the GUI):
 - **Generate** proposes lenses for a spec with 4 to 14 elements: the layout typed, the commonest library layouts for an
   element count, or, with no element count, one layout per count tried first and the budget then spent on the best.
-  Each proposal is judged raw and after the search's own finish (lens.pipeline settings: pre-optimisation under
-  lj17fa, 30 polish steps).
+  Each proposal is judged raw and after the search's own finish (lens.pipeline.finish with the network's procedure:
+  network 19 pre-optimises, with the real-ray blur stage up to 36.5 mm, and polishes under lj19befadi the proposals
+  that do not pass yet; lookjob17 pre-optimises and polishes every proposal under lj17fa, 30 steps). Check with the
+  package also reports lj19 (network 19's verdict: lj19bfadi with the sound-form check).
 - In Explore, the **Network** engine: τ < 0.35 re-noises the whole lens to t0 = 0.15 + 0.6 τ and denoises (same
   structure); τ >= 0.35 makes a structure move (split / remove / add / cement / uncement), infills the touched tokens
   (and their neighbours when τ > 0.7) and gives the rest soft-known at t = 0.5 (τ - 0.35). Every proposal then goes

@@ -1,0 +1,115 @@
+{
+ "name": "network 19 test pick 4: fastest 35 mm",
+ "focal_length": 35.0,
+ "f_number": 1.7999999523162842,
+ "half_field_deg": 31.7161,
+ "back_focus_min": 20.0,
+ "back_focus_max": 25.0,
+ "layout": "AB C D E F | G H IJ K L M N",
+ "sequence": [
+  {
+   "radius_front": 94.1006,
+   "radius_back": -148.5086,
+   "thickness": 5.8752,
+   "glass": "N-LAF36",
+   "cemented_to_next": true
+  },
+  {
+   "radius_front": -148.5086,
+   "radius_back": 26.2917,
+   "thickness": 3.4807,
+   "glass": "N-BAF4",
+   "air_after": 4.7644
+  },
+  {
+   "radius_front": 40.1629,
+   "radius_back": 25.8589,
+   "thickness": 1.4491,
+   "glass": "N-SK2",
+   "air_after": 14.1713
+  },
+  {
+   "radius_front": 45.5713,
+   "radius_back": 168.8036,
+   "thickness": 2.6581,
+   "glass": "N-LAK33A",
+   "air_after": 0.7113
+  },
+  {
+   "radius_front": 157.7156,
+   "radius_back": -2622.1627,
+   "thickness": 1.6757,
+   "glass": "N-SSK5",
+   "air_after": 1.1957
+  },
+  {
+   "radius_front": -123.5535,
+   "radius_back": 166.4599,
+   "thickness": 1.6958,
+   "glass": "N-BAK1",
+   "air_after": 9.3051
+  },
+  {
+   "stop": true,
+   "air_after": 1.0175
+  },
+  {
+   "radius_front": 174.8815,
+   "radius_back": -374.9328,
+   "thickness": 4.0603,
+   "glass": "N-KZFS4",
+   "air_after": 2.1069
+  },
+  {
+   "radius_front": 43.7656,
+   "radius_back": -547.1622,
+   "thickness": 4.8543,
+   "glass": "N-LASF41",
+   "air_after": 4.5959
+  },
+  {
+   "radius_front": 142.8954,
+   "radius_back": -25.0493,
+   "thickness": 5.9753,
+   "glass": "N-LAK9",
+   "cemented_to_next": true
+  },
+  {
+   "radius_front": -25.0493,
+   "radius_back": 35.1622,
+   "thickness": 2.8653,
+   "glass": "N-SF10",
+   "air_after": 3.2403
+  },
+  {
+   "radius_front": 471.3609,
+   "radius_back": -69.7808,
+   "thickness": 3.1775,
+   "glass": "N-LAF36",
+   "air_after": 3.577
+  },
+  {
+   "radius_front": 208.0547,
+   "radius_back": -176.8654,
+   "thickness": 2.0536,
+   "glass": "N-SK11",
+   "air_after": 0.0755
+  },
+  {
+   "radius_front": 78.8046,
+   "radius_back": -125.6566,
+   "thickness": 3.5629,
+   "glass": "N-LAK12",
+   "air_after": 3.3627
+  },
+  {
+   "radius_front": -28.2776,
+   "radius_back": -104.1304,
+   "thickness": 1.219,
+   "glass": "N-KZFS11"
+  }
+ ],
+ "back_focus": 23.4999,
+ "label": "fastest 35 mm",
+ "headroom": 1.1802776874153416
+}

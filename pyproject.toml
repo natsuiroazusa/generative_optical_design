@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lens"
-version = "0.11.0"
+version = "0.12.0"
 description = "Spherical camera lens design: GPU ray tracing, design rules, Levenberg-Marquardt polish and a transformer diffusion generator"
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.26", "torch>=2.4"]
@@ -17,7 +17,7 @@ plot = ["matplotlib>=3.7"]
 packages = ["lens"]
 
 [tool.setuptools.package-data]
-lens = ["data/*.json", "data/*.npy", "data/*.npz"]
+lens = ["data/*.json", "data/*.npy", "data/*.npz", "hammer.c"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

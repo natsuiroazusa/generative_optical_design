@@ -13,7 +13,7 @@ scale-free by the f-number, then asinh-compressed, so a value near +-1 is "about
   dist70/100    distortion in units of 0.5 %
 The image plane is the paraxial d focus (model.build). Rays use the full aperture (no vignetting): the profile describes
 the design, not the bar. Rows whose rays fail give NaN (left out of training, as a quality number not given).
-CPU prototype on 238 real / 1,500 bank / 1,000 network lenses: /mnt/project-files/next-round/aberr/."""
+Prototyped on 238 real, 1,500 bank and 1,000 network lenses."""
 import torch
 from lens import glass as TG
 from lens.rt import trace
@@ -23,26 +23,31 @@ NAMES = ('sa50', 'sa71', 'sa87', 'sa100', 'ax_col', 'spherochrom', 'coma70', 'co
 NA = len(NAMES)
 
 
-def profile(curv, thick, n, zep, fmm, fno, hf):
+def _side_by_side(curv, thick, n, zep, fno, hf, asph, groups):
+    """Ray groups (field fraction, x list, y list, colour) traced in one pass: (P, D, ok) of each."""
+    R = [len(x) for _, x, _, _ in groups]; rays = lambda v: torch.tensor([float(a) for g, r in zip(v, R) for a in (g if isinstance(g, (list, tuple)) else [g] * r)], dtype=TG.DT)
+    O, D = TG.launch(zep, fno, hf[:, None] * rays([g[0] for g in groups]), rays([g[1] for g in groups]), rays([g[2] for g in groups]))
+    P, Dd, ok, _ = trace(curv, thick, n, O, D, torch.tensor([g[3] for g, r in zip(groups, R) for _ in range(r)]), asph=asph, heights=None); return list(zip(*(v.split(R, 1) for v in (P, Dd, ok))))
+
+
+def profile(curv, thick, n, zep, fmm, fno, hf, asph=None):
     """(B, NA) profile from a built lens (model.build: units of f, image plane at the paraxial focus)."""
-    lam = TG.LAM_D_MM; B = curv.shape[0]; z0 = torch.zeros(B); nan = float('nan')
+    lam = TG.LAM_D_MM; B = curv.shape[0]; nan = float('nan')
     dof = 2 * lam * fno ** 2 / fmm; blur = lam * fno / fmm
-    def focus(w, rho):
-        O, D = TG.launch(zep, fno, z0, [0.0] * len(rho), rho); P, Dd, ok, _ = trace(curv, thick, n, O, D, w)
-        z = -P[..., 1] / (Dd[..., 1] / Dd[..., 2]); return torch.where(ok, z, torch.full_like(z, nan))
-    a0 = focus(0, [0.02])[:, 0]; sa = focus(0, [0.5, 0.70710678, 0.8660254, 1.0]) - a0[:, None]
-    Fz, Cz = focus(1, [0.02, 1.0]), focus(2, [0.02, 1.0])
+    d, p = 0.01, 0.5; axis = lambda w, rho: (0.0, [0.0] * len(rho), rho, w)
+    Q = _side_by_side(curv, thick, n, zep, fno, hf, asph, [axis(0, [0.02]), axis(0, [0.5, 0.70710678, 0.8660254, 1.0]), axis(1, [0.02, 1.0]), axis(2, [0.02, 1.0]),
+                                                           *(g for f in (0.7, 1.0) for g in ((f, [0, 0, 0, 0, 0, d, -d], [0, p, -p, d, -d, 0, 0], 0), (f, [0], [0], 1), (f, [0], [0], 2)))])
+    def focus(q):
+        P, Dd, ok = q; z = -P[..., 1] / (Dd[..., 1] / Dd[..., 2]); return torch.where(ok, z, torch.full_like(z, nan))
+    a0 = focus(Q[0])[:, 0]; sa = focus(Q[1]) - a0[:, None]; Fz, Cz = focus(Q[2]), focus(Q[3])
     cols = [sa / dof[:, None], (((Fz[:, 0] + Cz[:, 0]) / 2 - a0) / dof)[:, None], (((Fz[:, 1] - Cz[:, 1]) - (Fz[:, 0] - Cz[:, 0])) / dof)[:, None]]
     com, foc, lat, dis = [], [], [], []
-    for frac in (0.7, 1.0):
-        d, p = 0.01, 0.5
-        O, D = TG.launch(zep, fno, hf * frac, [0, 0, 0, 0, 0, d, -d], [0, p, -p, d, -d, 0, 0]); P, Dd, ok, _ = trace(curv, thick, n, O, D, 0)
+    for frac, (P, Dd, ok), (PF, _, okF), (PC, _, okC) in ((0.7, *Q[4:7]), (1.0, *Q[7:10])):
         y, x = P[..., 1], P[..., 0]; my, mx = Dd[..., 1] / Dd[..., 2], Dd[..., 0] / Dd[..., 2]; good = ok.all(1)
         nanv = torch.full((B,), nan)
         com.append(torch.where(good, ((y[:, 1] + y[:, 2]) / 2 - y[:, 0]) / blur, nanv))
         foc += [torch.where(good, -(y[:, 3] - y[:, 4]) / (my[:, 3] - my[:, 4]) / dof, nanv), torch.where(good, -(x[:, 5] - x[:, 6]) / (mx[:, 5] - mx[:, 6]) / dof, nanv)]
         th = torch.tan(torch.deg2rad(hf * frac)); dis.append(torch.where(good, (y[:, 0] - th) / th / 0.005, nanv))
-        Oc, Dc = TG.launch(zep, fno, hf * frac, [0], [0]); PF, _, okF, _ = trace(curv, thick, n, Oc, Dc, 1); PC, _, okC, _ = trace(curv, thick, n, Oc, Dc, 2)
         lat.append(torch.where(okF[:, 0] & okC[:, 0], (PF[:, 0, 1] - PC[:, 0, 1]) / blur, nanv))
     cols += [torch.stack(com, 1), torch.stack(foc, 1), torch.stack(lat, 1), torch.stack(dis, 1)]
     return torch.asinh(torch.cat(cols, 1))
@@ -53,12 +58,12 @@ FC_NAMES = tuple(f'{s}{int(round(f * 100)):02d}' for f in FC_FRACS for s in ('zt
 NFC = len(FC_NAMES)
 
 
-def field_curves(curv, thick, n, zep, fmm, fno, hf, fracs=FC_FRACS):
+def field_curves(curv, thick, n, zep, fmm, fno, hf, fracs=FC_FRACS, asph=None):
     """(B, 2 x len(fracs)) tangential and sagittal focus (asinh of depths of focus from the image plane, as ztan / zsag of
     profile) at the field fractions `fracs`, from small differential ray pairs about the chief ray."""
     lam = TG.LAM_D_MM; B = curv.shape[0]; nan = float('nan'); dof = 2 * lam * fno ** 2 / fmm; out = []
-    for frac in fracs:
-        d = 0.01; O, D = TG.launch(zep, fno, hf * frac, [0, d, -d, 0, 0], [0, 0, 0, d, -d]); P, Dd, ok, _ = trace(curv, thick, n, O, D, 0)
+    d = 0.01
+    for P, Dd, ok in _side_by_side(curv, thick, n, zep, fno, hf, asph, [(f, [0, d, -d, 0, 0], [0, 0, 0, d, -d], 0) for f in fracs]):
         y, x = P[..., 1], P[..., 0]; my, mx = Dd[..., 1] / Dd[..., 2], Dd[..., 0] / Dd[..., 2]; good = ok.all(1); nanv = torch.full((B,), nan)
         out += [torch.where(good, -(y[:, 3] - y[:, 4]) / (my[:, 3] - my[:, 4]) / dof, nanv), torch.where(good, -(x[:, 1] - x[:, 2]) / (mx[:, 1] - mx[:, 2]) / dof, nanv)]   # tangential: pupil y pair (3, 4); sagittal: x pair (1, 2)
     return torch.asinh(torch.stack(out, 1))

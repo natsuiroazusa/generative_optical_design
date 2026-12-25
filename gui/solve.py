@@ -9,7 +9,7 @@
 - drag(L, ...): one curve point pulled to a new radius; same glasses and element count; only bends (rim sag), air
   gaps and focus move; Levenberg continuation in steps of at most 30 um (the linear model holds to about 0.03 mm);
   every other curve and handle held softly (locked ones 10x); stops at the change budget (0.2 mm sag / air per
-  surface, 0.1 mm refocus) and says how far it got. Design: /mnt/project-files/spot-drag/design_spot_drag.md.
+  surface, 0.1 mm refocus) and says how far it got.
 - structure moves (split, remove, cement, uncement, glass swap, add element, nudge) and the tau edit search, which
   composes moves (more and bigger with larger tau), polishes each candidate and ranks them.
 """

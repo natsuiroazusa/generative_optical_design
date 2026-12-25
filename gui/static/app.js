@@ -449,7 +449,7 @@ async function boot() {
     try {
       const r = await api('/api/barcheck', { prescription: S.p });
       if (!r.available) { $('#barResult').textContent = r.message; return; }
-      $('#barResult').innerHTML = ['lj17', 'lj17r', 'lj16'].filter((b) => r[b]).map((b) => `<b>${b}</b>: ${r[b].level} (headroom ${fmt(r[b].headroom, 2)})${r[b].failed.length ? ' · fails: ' + r[b].failed.map((x) => x.rule).join('; ') : ''}`).join('<br>');
+      $('#barResult').innerHTML = ['lj19', 'lj17', 'lj17r', 'lj16'].filter((b) => r[b]).map((b) => `<b>${b}</b>: ${r[b].level} (headroom ${fmt(r[b].headroom, 2)})${r[b].failed.length ? ' · fails: ' + r[b].failed.map((x) => x.rule).join('; ') : ''}`).join('<br>');
     } catch (e) { $('#barResult').textContent = e.message; }
   });
   document.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); } });

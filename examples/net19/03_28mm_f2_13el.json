@@ -1,0 +1,108 @@
+{
+ "name": "network 19 test pick 3: fastest 28 mm",
+ "focal_length": 28.0,
+ "f_number": 2.0,
+ "half_field_deg": 37.6861,
+ "back_focus_min": 25.0,
+ "back_focus_max": 38.0,
+ "layout": "AB CD E F GH I J K L | M",
+ "sequence": [
+  {
+   "radius_front": 94.8795,
+   "radius_back": 5557.8006,
+   "thickness": 7.1786,
+   "glass": "N-LASF41",
+   "cemented_to_next": true
+  },
+  {
+   "radius_front": 5557.8006,
+   "radius_back": 33.6641,
+   "thickness": 1.8601,
+   "glass": "N-LASF44",
+   "air_after": 19.3289
+  },
+  {
+   "radius_front": 65.7922,
+   "radius_back": -142.8676,
+   "thickness": 5.8924,
+   "glass": "N-LASF43",
+   "cemented_to_next": true
+  },
+  {
+   "radius_front": -142.8676,
+   "radius_back": 28.2724,
+   "thickness": 3.5671,
+   "glass": "N-LAF35",
+   "air_after": 9.955
+  },
+  {
+   "radius_front": 59.1013,
+   "radius_back": -1805.2486,
+   "thickness": 8.2507,
+   "glass": "N-LAF2",
+   "air_after": 4.3157
+  },
+  {
+   "radius_front": 32.6475,
+   "radius_back": 69.1723,
+   "thickness": 3.5442,
+   "glass": "N-LASF41",
+   "air_after": 1.3538
+  },
+  {
+   "radius_front": 23.0772,
+   "radius_back": 111.863,
+   "thickness": 4.8083,
+   "glass": "N-LAF21",
+   "cemented_to_next": true
+  },
+  {
+   "radius_front": 111.863,
+   "radius_back": 18.2972,
+   "thickness": 3.2498,
+   "glass": "N-SF4",
+   "air_after": 0.2139
+  },
+  {
+   "radius_front": 18.8062,
+   "radius_back": 29.4198,
+   "thickness": 3.5315,
+   "glass": "N-LASF41",
+   "air_after": 0.4156
+  },
+  {
+   "radius_front": 37.581,
+   "radius_back": 14.1059,
+   "thickness": 0.9563,
+   "glass": "SF6",
+   "air_after": 1.8279
+  },
+  {
+   "radius_front": 33.4731,
+   "radius_back": -10980.9886,
+   "thickness": 2.2181,
+   "glass": "N-LASF44",
+   "air_after": 0.2399
+  },
+  {
+   "radius_front": 178.8737,
+   "radius_back": -910.6135,
+   "thickness": 1.2144,
+   "glass": "N-LASF44",
+   "air_after": -0.0005
+  },
+  {
+   "stop": true,
+   "air_after": 3.0221
+  },
+  {
+   "radius_front": -95.3767,
+   "radius_back": -48.4665,
+   "thickness": 2.421,
+   "glass": "N-PSK53A"
+  }
+ ],
+ "back_focus": 25.0154,
+ "label": "fastest 28 mm",
+ "headroom": 1.2329215549874584
+}

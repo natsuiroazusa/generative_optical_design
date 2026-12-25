@@ -1,0 +1,114 @@
+[
+{
+"focal_length": 28,
+"f_number": 2.0,
+"half_field_deg": 37.5,
+"sequence": [
+{
+"radius_front": 39.7146,
+"radius_back": 19.4972,
+"thickness": 2.1991,
+"glass": "N-BASF2",
+"nd": 1.66446,
+"nF": 1.677512,
+"nC": 1.659055,
+"air_after": 24.4727
+},
+{
+"stop": true,
+"air_after": 0.2784
+},
+{
+"radius_front": 24.6147,
+"radius_back": 80.9077,
+"thickness": 2.7837,
+"glass": "N-LAF33",
+"nd": 1.785825,
+"nF": 1.798333,
+"nC": 1.780494,
+"air_after": 0.6437
+},
+{
+"radius_front": 64.541,
+"radius_back": -1150.8796,
+"thickness": 1.5754,
+"glass": "N-LAF7",
+"nd": 1.7495,
+"nF": 1.764723,
+"nC": 1.743198,
+"air_after": 6.8287
+},
+{
+"radius_front": -15.1296,
+"radius_back": 329.8232,
+"thickness": 3.5388,
+"glass": "N-SF6",
+"nd": 1.80518,
+"nF": 1.827829,
+"nC": 1.796079,
+"cemented_to_next": true
+},
+{
+"radius_front": 329.8232,
+"radius_back": -17.1628,
+"thickness": 5.2392,
+"glass": "N-BASF64",
+"nd": 1.704,
+"nF": 1.716592,
+"nC": 1.698716,
+"air_after": -0.0275
+},
+{
+"radius_front": -129.057,
+"radius_back": -28.2698,
+"thickness": 2.4202,
+"glass": "N-LAK34",
+"nd": 1.72916,
+"nF": 1.738469,
+"nC": 1.72509,
+"air_after": 0.0919
+},
+{
+"radius_front": 167.8214,
+"radius_back": -28.7271,
+"thickness": 3.0558,
+"glass": "N-SK16",
+"nd": 1.62041,
+"nF": 1.627556,
+"nC": 1.617272,
+"cemented_to_next": true
+},
+{
+"radius_front": -28.7271,
+"radius_back": -152.0525,
+"thickness": 0.9763,
+"glass": "N-SF11",
+"nd": 1.78472,
+"nF": 1.806513,
+"nC": 1.775955,
+"air_after": 0.0185
+},
+{
+"radius_front": 54.9695,
+"radius_back": -254.7787,
+"thickness": 2.0771,
+"glass": "N-LAF33",
+"nd": 1.785825,
+"nF": 1.798333,
+"nC": 1.780494,
+"air_after": 3.9169
+},
+{
+"radius_front": -16.2573,
+"radius_back": 65.6514,
+"thickness": 0.9768,
+"glass": "N-BAF4",
+"nd": 1.605683,
+"nF": 1.615419,
+"nC": 1.601566
+}
+],
+"back_focus": 19.8793,
+"back_focus_min": 20.0
+}
+]

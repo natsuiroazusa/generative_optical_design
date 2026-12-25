@@ -1,0 +1,52 @@
+{
+ "name": "network 19 test pick 11: best 300 mm f/4",
+ "focal_length": 300.0,
+ "f_number": 4.0,
+ "half_field_deg": 4.1239,
+ "back_focus_min": 25.0,
+ "back_focus_max": 1000.0,
+ "layout": "A | B C D E",
+ "sequence": [
+  {
+   "radius_front": 149.5149,
+   "radius_back": 9454.1887,
+   "thickness": 8.794,
+   "glass": "N-PK51",
+   "air_after": 5.1601
+  },
+  {
+   "stop": true,
+   "air_after": 1.5786
+  },
+  {
+   "radius_front": -424.1471,
+   "radius_back": -70114.3558,
+   "thickness": 10.5721,
+   "glass": "N-SF56",
+   "air_after": 73.8578
+  },
+  {
+   "radius_front": 95.5358,
+   "radius_back": 467.564,
+   "thickness": 14.6155,
+   "glass": "N-FK51A",
+   "air_after": 110.0522
+  },
+  {
+   "radius_front": -51.8956,
+   "radius_back": -511.6855,
+   "thickness": 8.6501,
+   "glass": "N-BAF51",
+   "air_after": 18.1118
+  },
+  {
+   "radius_front": 290.6936,
+   "radius_back": -466.825,
+   "thickness": 12.5034,
+   "glass": "N-SF1"
+  }
+ ],
+ "back_focus": 33.5422,
+ "label": "best 300 mm f/4",
+ "headroom": 1.3336211529245752
+}

@@ -78,7 +78,7 @@ def time_embed(t, dim=64):
 
 
 class Denoiser15(nn.Module):
-    def __init__(self, width=512, layers=12, heads=8, mode='prefix', nout=None, nq=NQ, lmax=L_MAX, rem=False):
+    def __init__(self, width=512, layers=12, heads=8, mode='prefix', nout=None, nq=NQ, lmax=L_MAX, rem=False, spots=False):
         super().__init__(); assert mode in ('prefix', 'additive'); self.mode = mode; nout = 1 + nq if nout is None else nout; self.nq = nq   # lookjob16: nq 26 with aberrations
         self.cfg = dict(width=width, layers=layers, heads=heads, mode=mode, nout=nout, nq=nq)
         if lmax != L_MAX: self.cfg['lmax'] = lmax          # lookjob17: token rows up to 16 elements + stop (lmax 18); older nets keep 12
@@ -95,8 +95,11 @@ class Denoiser15(nn.Module):
         self.head = nn.Sequential(nn.LayerNorm(width), nn.Linear(width, 256), nn.SiLU(), nn.Linear(256, nout))
         if rem:                                            # lookjob17: per-element removability head (logit good after removing it, headroom after)
             self.cfg['rem'] = True; self.rem_head = nn.Sequential(nn.LayerNorm(width), nn.Linear(width, 128), nn.SiLU(), nn.Linear(128, 2))
+        if spots:                                          # tune17: spot-diagram ask (encoder) + prediction (head), both zero-init (lens.spot_arm)
+            from lens import spot_arm as SPA; assert mode == 'additive'
+            self.cfg['spots'] = True; self.spot_enc = SPA.SpotEncoder(width); self.spot_head = SPA.SpotHead(width)
 
-    def forward(self, z, kind, cem, spec, q, qm, bv, bm, t, real, lvl=None, heads=False, rem=0):
+    def forward(self, z, kind, cem, spec, q, qm, bv, bm, t, real, lvl=None, heads=False, rem=0, spot=None, spot_given=None):
         """z (B, L, NC) noisy normalised numbers; kind (B, L); cem (B, L); spec (B, 7) spec15 features; q, qm (B, NQ)
         normalised quality numbers and given-mask; bv, bm (B, NB) bar bits and given-mask; t (B,); real (B, L) bool;
         lvl (B, L, NC) per-field noise level sqrt(alpha_bar) (infilling; None = every field at t). Returns the noise
@@ -106,7 +109,9 @@ class Denoiser15(nn.Module):
         if lvl is not None: h = h + self.inp_lvl((lvl - SG.alpha_bar(t).sqrt()[:, None, None]).to(dt))
         te = time_embed(t)
         if self.mode == 'additive':
-            h = h + self.pos[NPRE:NPRE + L][None] + self.cond(torch.cat([spec, q * qm, qm, bv * bm, bm, te], 1))[:, None]; npre = 0
+            c = self.cond(torch.cat([spec, q * qm, qm, bv * bm, bm, te], 1))
+            if spot is not None: c = c + self.spot_enc(spot.to(dt), spot_given)   # tune17: spot ask (given fields only)
+            h = h + self.pos[NPRE:NPRE + L][None] + c[:, None]; npre = 0
             keep = real
         else:
             bar = (bm[..., None] * (self.bar_emb[None, :, 0] * (1 - bv[..., None]) + self.bar_emb[None, :, 1] * bv[..., None])).sum(1)
@@ -118,8 +123,8 @@ class Denoiser15(nn.Module):
         h = h[:, npre:]; eps = self.out(h)
         if not heads: return eps
         w = real.to(h.dtype)[..., None]; pooled = (h * w).sum(1) / w.sum(1).clamp(min=1)
-        if rem: return eps, self.head(pooled), self.rem_head(h[-rem:])   # lookjob17: the last `rem` rows also get the per-token removability head (B_rem, L, 2)
-        return eps, self.head(pooled)
+        out = (eps, self.head(pooled)) + ((self.rem_head(h[-rem:]),) if rem else ())   # lookjob17: the last `rem` rows also get the per-token removability head (B_rem, L, 2)
+        return out + (self.spot_head(pooled),) if spot is not None else out   # tune17: predicted spots (B, 720) last when spots were passed
 
 
 def nparams(net): return sum(p.numel() for p in net.parameters())
@@ -130,7 +135,7 @@ def prep15(tok, S, norm, Q=None, qn=None, bv=None, bm=None, pol=None, device=Non
     """Training tensors for token rows tok (B, L, NF): x0 (normalised fields, float32), m, kind, cem, spec (spec15), q,
     qm, bv, bm (uint8 / bool), pol (int8: polish outcome of the row as a start, 1 good, 0 not, -1 unknown), S_raw
     (float32 spec rows for the physics loss)."""
-    tok = np.asarray(tok, np.float32); n = len(tok); m = SG.field_mask(tok); kind = tok[..., TK.K['kind']]; dev = device
+    tok = np.asarray(TK.widen(tok) if SG.ASPH else tok, np.float32); n = len(tok); m = SG.field_mask(tok); kind = tok[..., TK.K['kind']]; dev = device
     if Q is None: nq = len(qn.mu) if qn is not None else NQ; q = np.zeros((n, nq), np.float32); qm = np.zeros((n, nq), bool)
     else: Q = np.asarray(Q, float); qm = np.isfinite(Q); q = np.where(qm, qn.fwd(np.nan_to_num(Q)), 0.0).astype(np.float32)
     bv = np.zeros((n, NB), np.uint8) if bv is None else np.asarray(bv, np.uint8); bm = np.zeros((n, NB), bool) if bm is None else np.asarray(bm, bool)
@@ -224,7 +229,7 @@ ASK_AB0 = __import__('os').environ.get('LJ_ASK_AB0', '1') == '1'   # LJ_ASK_AB0=
 
 def default_want(struct_tok, qn):
     """The ask used when sample() gets want=None: QGOOD, plus all ab_* = 0 for rows with >= AB0_MIN_N elements
-    (held-out gate, 2026-12-21: about +30% good per start on the lookjob17 network at 6-14 elements; 4-5 elements
+    (held-out gates: about +25% good per start on the lookjob17 network at 6-14 elements, 2026-12-21; network 19, 27.3 -> 29.2 per 100, 2026-12-24; 4-5 elements
     did a little worse, so they keep plain QGOOD). Nets whose Q has no aberration columns get plain QGOOD."""
     w = dict(QGOOD)
     if not ASK_AB0: return w
@@ -237,16 +242,27 @@ def default_want(struct_tok, qn):
 
 @torch.no_grad()
 def sample(net, norm, qn, struct_tok, S, want=None, bar=('lj16', 3), split=(2.0, 1.0), steps=50, seed=0, clip=5.0, known=None, known_tok=None,
-           t_known=0.0, init_tok=None, t0=None, snap_glass_at=None, heads_at=None, dtype=F32):
+           t_known=0.0, init_tok=None, t0=None, snap_glass_at=None, heads_at=None, dtype=F32, spot=None, spot_given=None, w_spot=1.5,
+           asph_free=False):
     """New numbers for given structures (struct_tok gives kind and cem per token). want: quality numbers asked (raw
     units, default default_want(): QGOOD + aberrations 0 at 6+ elements); bar: (bar name, level) asked as bits (None = no bits). split = (w_bar, w_q): noise
     estimate eps_none + w_bar (eps_bar - eps_none) + w_q (eps_bar,q - eps_bar); split = None: plain conditional estimate
     (w = 1). known / known_tok / t_known (infilling): fields taken from known_tok at noise level t_known (0 = exact).
     init_tok, t0: re-noise from those lenses. snap_glass_at: at that t the generated glass is snapped to the catalogue
     and held. heads_at: t at which the head outputs are recorded. Returns (token rows, heads or None); glass -1 where
-    generated (tokens.from_tokens snaps it)."""
+    generated (tokens.from_tokens snaps it). tune17 spot arm: spot (B, 720) encoded landings asked on the fields in
+    spot_given (B, 5), guidance + w_spot (eps_spot - eps_bar,q).
+    Round B (LJ_ASPH=1): rows come back with the four asphere fields; they are held at 0 (spherical) unless asph_free, or
+    given by known / known_tok. Their noise comes from a second generator, so the other numbers do not change."""
     from lens import glass as TG
-    st = np.asarray(struct_tok, float); B, L = st.shape[:2]; dev = next(net.parameters()).device; g = torch.Generator(device=dev).manual_seed(int(seed))
+    st = np.asarray(TK.widen(struct_tok) if SG.ASPH else struct_tok, float); B, L = st.shape[:2]; dev = next(net.parameters()).device; g = torch.Generator(device=dev).manual_seed(int(seed))
+    if SG.ASPH:
+        g2 = torch.Generator(device=dev).manual_seed(int(seed) + 7919)
+        if known_tok is not None: known_tok = TK.widen(known_tok)
+        if init_tok is not None: init_tok = TK.widen(init_tok)
+        if known is not None and np.shape(known)[-1] < NC: known = np.concatenate([np.asarray(known, bool), np.zeros(np.shape(known)[:-1] + (NC - np.shape(known)[-1],), bool)], -1)
+    rn = lambda: torch.randn(B, L, NC, generator=g, device=dev, dtype=dtype) if not SG.ASPH else torch.cat(
+        [torch.randn(B, L, SG.NC0, generator=g, device=dev, dtype=dtype), torch.randn(B, L, NC - SG.NC0, generator=g2, device=dev, dtype=dtype)], -1)
     fm = torch.tensor(SG.field_mask(st), device=dev); kind = torch.tensor(st[..., TK.K['kind']], device=dev).long()
     cem = torch.tensor(st[..., TK.K['cem']] > 0.5, device=dev); real = kind != TK.PAD; spec = torch.tensor(spec15(S), device=dev, dtype=dtype)
     q, qm = SG.ask(B, qn, default_want(st, qn) if want is None else want); qt = torch.tensor(q, device=dev, dtype=dtype); qmt = torch.tensor(qm, device=dev)
@@ -256,21 +272,24 @@ def sample(net, norm, qn, struct_tok, S, want=None, bar=('lj16', 3), split=(2.0,
     kn = torch.zeros(B, L, NC, dtype=torch.bool, device=dev) if known is None else torch.tensor(known, device=dev) & fm
     kx = torch.zeros(B, L, NC, device=dev, dtype=dtype) if known_tok is None else torch.tensor(np.where(fm.cpu().numpy(), norm.fwd(np.asarray(known_tok, float)[..., CI]), 0.0), device=dev, dtype=dtype)
     abk = SG.alpha_bar(torch.tensor(float(t_known), device=dev, dtype=dtype)) if t_known > 0 else torch.tensor(1.0, device=dev, dtype=dtype)
-    kn0 = kn.clone(); ek = torch.randn(B, L, NC, generator=g, device=dev, dtype=dtype) * fm
-    z = torch.randn(B, L, NC, generator=g, device=dev, dtype=dtype) * fm; ts = torch.linspace(0.999, 0.001, steps + 1, dtype=dtype, device=dev)
+    if SG.ASPH and not asph_free: kn[..., SG.ASPH_I] |= fm[..., SG.ASPH_I]   # held: 0 (spherical), or known_tok's aspheres
+    kn0 = kn.clone(); ek = rn() * fm
+    z = rn() * fm; ts = torch.linspace(0.999, 0.001, steps + 1, dtype=dtype, device=dev)
     if init_tok is not None:
         xi = torch.tensor(np.where(fm.cpu().numpy(), norm.fwd(np.asarray(init_tok, float)[..., CI]), 0.0), device=dev, dtype=dtype)
         a0 = SG.alpha_bar(torch.tensor(float(t0), dtype=dtype, device=dev)); z = (a0.sqrt() * xi + (1 - a0).sqrt() * z) * fm
         ts = torch.linspace(float(t0), 0.001, max(2, int(round(steps * float(t0)))) + 1, dtype=dtype, device=dev)
+    if spot is not None: spt = torch.tensor(np.asarray(spot, np.float32), device=dev); sgt = torch.tensor(np.asarray(spot_given, bool), device=dev)
     hrec = None; mu = torch.tensor(norm.mu, device=dev, dtype=torch.float64); sd = torch.tensor(norm.sd, device=dev, dtype=torch.float64)
     for a_, b_ in zip(ts[:-1], ts[1:]):
         aa, ab_ = SG.alpha_bar(a_), SG.alpha_bar(b_); tt = torch.full((B,), float(a_), device=dev, dtype=dtype)
         lvl = torch.where(kn, abk.sqrt(), aa.sqrt()).to(dtype); zin = torch.where(kn, abk.sqrt() * kx + (1 - abk).clamp(min=0).sqrt() * ek, z) * fm
-        e = lambda q_, qm_, bv_, bm_, hd=False: net(zin, kind, cem, spec, q_, qm_, bv_, bm_, tt, real, lvl=lvl, heads=hd)
+        e = lambda q_, qm_, bv_, bm_, hd=False, **k_: net(zin, kind, cem, spec, q_, qm_, bv_, bm_, tt, real, lvl=lvl, heads=hd, **k_)
         ebq, hout = e(qt, qmt, bvt, bmt, True)
         if split is not None:
             en = e(qt, z0q, bvt, z0b); eb = e(qt, z0q, bvt, bmt); eps = en + split[0] * (eb - en) + split[1] * (ebq - eb)
         else: eps = ebq
+        if spot is not None: eps = eps + w_spot * (e(qt, qmt, bvt, bmt, spot=spt, spot_given=sgt) - ebq)
         if heads_at is not None and hrec is None and float(a_) <= heads_at: hrec = hout.float().cpu().numpy()
         eps = eps.to(dtype) * fm; x0 = ((z - (1 - aa).sqrt() * eps) / aa.sqrt()).clamp(-clip, clip)
         if snap_glass_at is not None and float(a_) <= snap_glass_at and not bool((kn[..., GLS] | ~fm[..., GLS]).all()):
@@ -298,6 +317,24 @@ def save_net(path, ema_state, cfg, norm, qn, extra=None):
 def load_net(path, device=None):
     """(EMA network in eval mode, Norm, QNorm, saved dict)."""
     from lens import glass as TG
-    dev = device or TG.DEV; d = torch.load(path, map_location=dev, weights_only=True); net = Denoiser15(**d['cfg']).float().to(dev); net.load_state_dict(d['ema']); net.eval()
+    dev = device or TG.DEV; d = torch.load(path, map_location=dev, weights_only=True); net = Denoiser15(**d['cfg']).float().to(dev)
+    mu, sd = d['mu'].detach().cpu().numpy(), d['sd'].detach().cpu().numpy()
+    if len(mu) < NC: d['ema'] = widen_state(d['ema'], len(mu)); mu, sd = widen_norm(mu, sd)   # round B: older network, asphere fields added
+    net.load_state_dict(d['ema']); net.eval()
     nz = lambda k: d[k].detach().cpu().numpy()
-    return net, SG.Norm(d=dict(mu=nz('mu'), sd=nz('sd'))), SG.QNorm(d=dict(mu=nz('qmu'), sd=nz('qsd'))), d
+    return net, SG.Norm(d=dict(mu=mu, sd=sd)), SG.QNorm(d=dict(mu=nz('qmu'), sd=nz('qsd'))), d
+
+
+def widen_state(sd_, nc_old):
+    """State dict of a network with nc_old generated numbers -> this module's NC: zero input columns, zero output rows.
+    Inputs of the new fields are 0 for spherical lenses, so a widened network computes exactly what the old one did."""
+    out = dict(sd_); add = NC - nc_old
+    w = sd_['inp.weight']; out['inp.weight'] = torch.cat([w[:, :nc_old], w.new_zeros(w.shape[0], add), w[:, nc_old:]], 1)
+    w = sd_['inp_lvl.weight']; out['inp_lvl.weight'] = torch.cat([w, w.new_zeros(w.shape[0], add)], 1)
+    w = sd_['out.1.weight']; out['out.1.weight'] = torch.cat([w, w.new_zeros(add, w.shape[1])], 0)
+    b = sd_['out.1.bias']; out['out.1.bias'] = torch.cat([b, b.new_zeros(add)], 0)
+    return out
+
+
+def widen_norm(mu, sd):
+    add = NC - len(mu); return np.concatenate([mu, np.zeros(add)]), np.concatenate([sd, np.full(add, SG.ASPH_SD)])
