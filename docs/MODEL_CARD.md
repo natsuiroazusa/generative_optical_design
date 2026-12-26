@@ -86,12 +86,20 @@ again. Good per 100 starts:
 |----------------------------------------|-----------------------|-------------------------|-------------------------------------------|
 | All                                    | 27.3                  | 29.2                    | 23.2                                      |
 | 21-135 mm                              | 28.3                  | 30.4                    | 25.0                                      |
-| 14-21 mm                               | 13.9                  | 12.7                    | 10.4                                      |
+| 14-21 mm (see the note below)          | 13.9                  | 12.7                    | 10.4                                      |
 | 150-400 mm                             | 24.6                  | 27.9                    | 8.7                                       |
 | Unseen spec cells                      | 25.8                  | 27.2                    | 24.5                                      |
 | 24-28 mm at f/2 or faster (of 1,152)   | 12 good               | 13 good                 | 13 good                                   |
 | 14 and 16 mm, never trained (of 320)   | 6 good                | 4 good                  | 3 good                                    |
 | Valid starts                           | 44.6%                 | 42.6%                   | 38.3%                                     |
+
+**14-21 mm, corrected 2026-12-26.** The rules compute contrast as the geometric MTF times the diffraction limit of
+the picture centre. At the edge of very wide lenses the beam is much narrower than at the centre, and there that
+formula overrates contrast. With the MTF computed from the wavefront on the same beams, 68 of network 19's 130 good
+14-21 mm lenses fall below a floor (almost all in the corner, tangential, at 30 or 40 lp/mm), so network 19's
+14-21 mm figure is about 6 good per 100, not 12.7. The same check fails 15% of a sample of 234 good 24-35 mm lenses
+and 3% of 90 at 40-135 mm. The rules in this release are unchanged; the example designs pass the wave calculation as
+well (`examples/net19/README.md`).
 
 The default ask (`seqgen15.default_want`) is the good ask plus all 16 aberration numbers at 0 from 6 elements up.
 Good per 100 by element count, default ask: 4: 9.3, 5: 17.5, 6: 25.2, 7: 30.5, 8: 34.2, 9: 35.8, 10: 35.3, 11: 34.9,
@@ -117,7 +125,8 @@ the procedure; it is not a second test, since its requests and layouts differ fr
 
 - **Fast wide angles** remain rare: 13 good of 1,152 test starts at 24 to 28 mm and f/2 or faster.
 - **Fast normals**: about 4 good per 100 starts at 45 to 60 mm and f/2 or faster.
-- **Ultra-wide** (14 to 21 mm) passes at about half the rate of 21 to 135 mm.
+- **Ultra-wide** (14 to 21 mm) passes at about a fifth of the rate of 21 to 135 mm once contrast is computed from
+  the wavefront: about 6 against roughly 30 good per 100 (see the note under the test results).
 - **Colour**: about one good lens in ten meets all four colour limits unasked.
 - **Surfaces crossing at the rim**: the rules check air gaps on the axis; run `lens.api.air_gaps` before building.
 - Spherical surfaces only; the glass palette is a curated SCHOTT subset with relative prices; the MTF is geometric

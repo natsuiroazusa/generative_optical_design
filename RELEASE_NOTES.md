@@ -6,6 +6,8 @@ MIT; the network 19 weights are for research and other non-commercial use (CC BY
 
 ## After v0.12.0
 
+- 2026-12-26, 14-21 mm pass rate corrected in this note, `README.md` and `docs/MODEL_CARD.md`: about 6 good per
+  100 by a wavefront calculation, not 12.7 (see the note under the test results). Nothing else changed.
 - 2026-12-25, `examples/net19/` refreshed: clear apertures sized for the beams the rules judge (the first files cut
   the corner beam of the 18 mm), pictures and a new `contrast.csv` from a wave calculation, sections drawn with each
   surface ground to its own clear aperture (flat beyond, no sharp rims), the 400 mm f/4 replaced by one that passes
@@ -53,10 +55,18 @@ starts, rules `lj19bfadi` with the sound-form check:
 |----------------------------------------|------------|-------------------------------------------|
 | All                                    | 29.2       | 23.2                                      |
 | 21-135 mm                              | 30.4       | 25.0                                      |
-| 14-21 mm                               | 12.7       | 10.4                                      |
+| 14-21 mm (see the note below)          | 12.7       | 10.4                                      |
 | 150-400 mm                             | 27.9       | 8.7                                       |
 | Unseen spec cells                      | 27.2       | 24.5                                      |
 | 24-28 mm at f/2 or faster (of 1,152)   | 13 good    | 13 good                                   |
+
+**14-21 mm, corrected 2026-12-26.** The rules compute contrast as the geometric MTF times the diffraction limit of
+the picture centre. At the edge of very wide lenses the beam is much narrower than at the centre, and there that
+formula overrates contrast. With the MTF computed from the wavefront on the same beams, 68 of network 19's 130 good
+14-21 mm lenses fall below a floor (almost all in the corner, tangential, at 30 or 40 lp/mm), so network 19's
+14-21 mm figure is about 6 good per 100, not 12.7. The same check fails 15% of a sample of 234 good 24-35 mm lenses
+and 3% of 90 at 40-135 mm. The rules in this release are unchanged; the example designs pass the wave calculation as
+well (`examples/net19/README.md`).
 
 Both with the default ask (a good lens with every aberration number at 0, from 6 elements up). With the plain good
 ask network 19 scores 27.3. On CPU, the released pipeline took 120 starts at ten requests from 28 to 135 mm (5 to 10
@@ -75,7 +85,8 @@ the bank's shape units (near-copy line 0.03; closest 0.11). See `docs/MODEL_CARD
 
 - **Fast wide angles** remain rare: 13 good of 1,152 test starts at 24 to 28 mm and f/2 or faster.
 - **Fast normals**: about 4 good per 100 starts at 45 to 60 mm and f/2 or faster.
-- **Ultra-wide** (14 to 21 mm) passes at about half the rate of 21 to 135 mm.
+- **Ultra-wide** (14 to 21 mm) passes at about a fifth of the rate of 21 to 135 mm once contrast is computed from
+  the wavefront: about 6 against roughly 30 good per 100 (see the note under the test results).
 - **Colour**: about one good lens in ten meets all four colour limits unasked (12% when asked).
 - **Patents**: some training variants come from patents that may still be in force; check a design before building
   or selling it.
