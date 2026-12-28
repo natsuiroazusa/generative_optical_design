@@ -68,3 +68,59 @@ def test_air_gaps_find_a_rim_crossing():
     g = api.air_gaps(api.from_prescription(p))
     first = [r for r in g if r['surfaces'] == (2, 3)][0]
     assert first['axis_gap_mm'] > 0 and first['min_gap_mm'] < first['axis_gap_mm']
+
+
+def test_export_cli(capsys):
+    from lens.__main__ import main
+    path = os.path.join(EX, 'net19', '07_90mm_f1.8_6el.json')
+    main(['export', path, '--full-precision'])
+    p = json.loads(capsys.readouterr().out)
+    assert p['clear_semi_diam_mm'][0][0] == pytest.approx(28.01988024)
+    assert p['sequence'][0]['radius_front'] != api.load(path).prescription()['sequence'][0]['radius_front']
+
+
+@pytest.mark.parametrize('name', ['net19/07_90mm_f1.8_6el.json', 'lens_90mm_f2.8_7el.json'])
+def test_full_precision_apertures(name, monkeypatch):
+    lens = api.load(os.path.join(EX, name))
+    model = models.get(lens.N)
+    previous = model.BAR_NAME
+    compact = lens.prescription()
+    assert 'clear_semi_diam_mm' not in compact
+    assert all('radius_mm' not in row for row in compact['sequence'])
+    trace = model.trace
+    beams = []
+
+    def capture(*args, **kwargs):
+        result = trace(*args, **kwargs)
+        if kwargs.get('clip') is not None:
+            beams.append((args, kwargs, result[2]))
+        return result
+
+    monkeypatch.setattr(model, 'trace', capture)
+    p = json.loads(json.dumps(lens.prescription(full_precision=True), allow_nan=False))
+    assert model.BAR_NAME == previous
+    assert lens.prescription() == compact
+    again = api.from_prescription(p)
+    np.testing.assert_allclose(again.prescription(full_precision=True)['clear_semi_diam_mm'],
+                               p['clear_semi_diam_mm'], atol=1e-9, rtol=0)
+    stop = next(row['radius_mm'] for row in p['sequence'] if row.get('stop'))
+    limits = []
+    pairs = iter(p['clear_semi_diam_mm'])
+    for row in p['sequence']:
+        if row.get('stop'):
+            limits.append(stop)
+        else:
+            front, back = next(pairs)
+            limits.append(front)
+            if not row.get('cemented_to_next'):
+                limits.append(back)
+    assert beams
+    for args, kwargs, mask in beams:
+        clip = kwargs['clip']
+        restored = clip.new_tensor([limits]) / p['focal_length']
+        np.testing.assert_allclose(restored.cpu(), clip.cpu(), rtol=1e-10)
+        assert (trace(*args, **dict(kwargs, clip=restored))[2] == mask).all()
+    if name.startswith('net19'):
+        assert stop == pytest.approx(15.02671575)
+        assert p['back_focus'] == pytest.approx(25.015888001354, abs=1e-9)
+        assert p['clear_semi_diam_mm'][1][1] == p['clear_semi_diam_mm'][2][0]

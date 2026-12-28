@@ -582,14 +582,15 @@ def stop_aimer(curv, thick, n, STOP, zep, fno, hf, asph, AIM):
         err = torch.nan_to_num(torch.hypot(ex, ey).detach().max(1).values / Rs.detach(), nan=1e9)
         return qx, qy, wt.detach(), err
     return Rs, aim
-def _eval_topo(x, gidx, t, spec, mtf=True, fingerprint=False, nray=None, A=None, aim0=None, keep_aim=False):
+def _eval_topo(x, gidx, t, spec, mtf=True, fingerprint=False, nray=None, A=None, aim0=None, keep_aim=False, aperture_bar=None):
     """tessar_gen3.evaluate with the layout and stop position of topology t (same optics, same criteria).
+    aperture_bar: evaluate with this real-light bar and return the physical stop radius in mm without switching BAR.
     keep_aim: out['aim_q'] (B, 2, R), where the aiming at the real stop stood before its last step (bars with `aim`); aim0:
     that of a lens next to each design, the aiming starts there (criteria: finite differences around one lens)."""
     fmm, fno, hf = spec[:, 0], spec[:, 1], spec[:, 2]
     curv, thick, n, STOP, f0 = build(x, gidx, t); B, S = curv.shape; zep = entrance_pupil(curv, thick, n, STOP); d = 0.01
     asph = layout_asph(A, t, f0)                                                     # round B: (B, S, 2) or None
-    tanh = torch.tan(torch.deg2rad(hf)); BR = BAR
+    tanh = torch.tan(torch.deg2rad(hf)); BR = BAR if aperture_bar is None else BARS[aperture_bar]
     nray = nray or BR.get('nray', 64)
     bf_lo, bf_hi = (spec[:, 3], spec[:, 4]) if spec.shape[1] >= 5 else (torch.full_like(fmm, BF_MIN_MM), None)
     def shoot(groups, clip=None, heights=None):
@@ -792,6 +793,8 @@ def _eval_topo(x, gidx, t, spec, mtf=True, fingerprint=False, nray=None, A=None,
         if REAL:                                                                      # lj18b: the same numbers for the real light ('_rl'), at the judged focus: the whole stop, clipped by every clear aperture
             CL = H.detach().clone(); CL[:, STOP] = Rs.detach(); RES_RL = beams(REAL, CL)          # the glass as the judged beams size it; the stop itself
             wr_rl = [torch.cat([torch.full((len(fx),), float(w)) for w in WW]) / float(np.mean(WW)) * q.repeat(1, 3) for q in WQ_RL]
+            if aperture_bar is not None:
+                out['stop_radius_mm'] = CL[:, STOP] * fmm
             mr = mtf_of(RES_RL, wr_rl); out['mtf_rl'] = torch.stack(mr[:6], 1)
             if BR.get('field9'): out['mtf9_rl'] = torch.stack(mr[6:8], 1)
             if BR.get('dense'): out['mtfd_rl'] = torch.stack(mr[k9:], 1).reshape(B, len(BR['dense']), 2, -1)

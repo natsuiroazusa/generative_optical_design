@@ -1,5 +1,6 @@
 """Command line: python -m lens <command>
 
+  export  PRESCRIPTION.json --full-precision   print JSON with real-light apertures
   check   PRESCRIPTION.json [--bar lj19bfadi] [--sound] [--rays 1024] [--json]
           every check on one lens (--sound: good also needs the sound form, as in network 19's verdict)
   draw    PRESCRIPTION.json [-o lens.png]                          section with rays
@@ -35,6 +36,7 @@ def _table(rep):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog='python -m lens', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
+    a = sub.add_parser('export'); a.add_argument('file'); a.add_argument('--full-precision', action='store_true')
     a = sub.add_parser('check'); a.add_argument('file'); a.add_argument('--bar', default=None); a.add_argument('--rays', type=int, default=1024); a.add_argument('--json', action='store_true'); a.add_argument('--sound', action='store_true')
     a = sub.add_parser('draw'); a.add_argument('file'); a.add_argument('-o', '--out', default=None)
     a = sub.add_parser('design'); a.add_argument('--f', type=float, required=True); a.add_argument('--fno', type=float, required=True)
@@ -48,7 +50,9 @@ def main(argv=None):
     a = sub.add_parser('glasses'); a.add_argument('text', nargs='?', default='')
     args = ap.parse_args(argv)
     from lens import api
-    if args.cmd == 'check':
+    if args.cmd == 'export':
+        print(json.dumps(api.load(args.file).prescription(full_precision=args.full_precision), indent=1, allow_nan=False))
+    elif args.cmd == 'check':
         rep = api.check(api.load(args.file), nray=args.rays, bar=args.bar or api.BAR, sound=args.sound)
         print(json.dumps(rep, indent=1)) if args.json else _table(rep)
     elif args.cmd == 'draw':

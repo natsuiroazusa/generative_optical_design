@@ -75,6 +75,21 @@ Radii in mm (null for flat), thickness and air spaces in mm, glasses by catalogu
 
 The GUI: `python gui/server.py --net seqgen19_104M.pt` (or `gui/start.sh`, `gui/start.bat`); see `gui/README.md`.
 
+### Export for ray tracing
+
+```sh
+python -m lens export examples/net19/07_90mm_f1.8_6el.json --full-precision > precise.json
+```
+
+Use `lens.prescription(full_precision=True)` in Python to export directly from a design before rounding.
+The default `lens.prescription()` still writes compact geometry. Both scale the lens to the requested focal
+length and use paraxial back focus. Re-exporting a rounded file cannot recover the original design digits.
+
+Full precision runs the Network 19 evaluation (`lj19bfadi`, 1,024 rays per field and colour, no weights needed).
+It writes the physical `radius_mm` on the stop entry and `clear_semi_diam_mm` as [front, back] clipping radii
+per element in mm. A cemented surface has the same radius in both pairs. These are the real-light limits for
+this evaluation. Loading the file for another evaluation recomputes apertures from the design.
+
 ## The rules
 
 Full-frame image (43.3 mm diagonal) unless a half field is given; back focus at least 20 mm unless set. Levels:

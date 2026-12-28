@@ -59,8 +59,8 @@ class Lens:
         """Layout in letters: elements A, B, ... ; joined letters are cemented; | is the stop."""
         return models.get(self.N).NAMES[int(self.T)]
 
-    def prescription(self):
-        return to_prescription(self)
+    def prescription(self, *, full_precision=False):
+        return to_prescription(self, full_precision=full_precision)
 
 
 def _model(N, bar):
@@ -123,29 +123,40 @@ def load(path):
     return from_prescription(json.load(open(path)))
 
 
-def _r(c):
-    return None if abs(c) < 1e-12 else round(1.0 / float(c), 4)
+def to_prescription(lens, *, full_precision=False):
+    """Geometry scaled to the requested focal length in mm, with paraxial back focus.
+    Full precision also evaluates the Network 19 real-light apertures (1024 rays).
+    """
+    def number(value):
+        return float(value) if full_precision else round(float(value), 4)
 
+    def _r(c):
+        return None if abs(c) < 1e-12 else number(1.0 / float(c))
 
-def to_prescription(lens):
-    """Prescription dict (mm) of a lens, scaled to its focal length; 'back_focus' is the paraxial image distance."""
     F = models.get(lens.N); curv, thick, n, stop, zep = DR.built(F, lens.X, lens.G, lens.T, lens.S); L = F.LAYOUTS[int(lens.T)][0]
     seq = []; s = 0
     while s < len(L) - 1 or (s == len(L) - 1 and L[s][0] is None):
         c_, th, m = L[s]
         if c_ is None:
             item = {'stop': True}
-            if s < len(L) - 1: item['air_after'] = round(float(thick[s]), 4)
+            if s < len(L) - 1: item['air_after'] = number(thick[s])
             seq.append(item); s += 1; continue
         if m < 0: s += 1; continue
         g = TG.CAT[int(lens.G[m])]
-        el = {'radius_front': _r(curv[s]), 'radius_back': _r(curv[s + 1]), 'thickness': round(float(thick[s]), 4), 'glass': g['name']}
+        el = {'radius_front': _r(curv[s]), 'radius_back': _r(curv[s + 1]), 'thickness': number(thick[s]), 'glass': g['name']}
         if L[s + 1][2] >= 0: el['cemented_to_next'] = True; seq.append(el); s += 1; continue
-        if s + 1 < len(L) - 1 or L[s + 1][0] is None: el['air_after'] = round(float(thick[s + 1]), 4)
+        if s + 1 < len(L) - 1 or L[s + 1][0] is None: el['air_after'] = number(thick[s + 1])
         seq.append(el); s += 2
     f, fno, hf, lo, hi = (float(v) for v in lens.S)
-    return dict(name=lens.name, focal_length=f, f_number=fno, half_field_deg=round(hf, 4), back_focus_min=lo, back_focus_max=None if hi >= 1e8 else hi,
-                layout=lens.layout, sequence=seq, back_focus=round(float(thick[-1]), 4))
+    result = dict(name=lens.name, focal_length=f, f_number=fno, half_field_deg=number(hf), back_focus_min=lo, back_focus_max=None if hi >= 1e8 else hi,
+                  layout=lens.layout, sequence=seq, back_focus=number(thick[-1]))
+    if full_precision:
+        o = F.evaluate(np.asarray(lens.X)[None], np.asarray(lens.G)[None], np.array([lens.T]),
+                       np.asarray(lens.S)[None], nray=1024, aperture_bar='lj19bfadi')
+        next(item for item in seq if item.get('stop'))['radius_mm'] = float(o['stop_radius_mm'][0])
+        front, back = ((o[key][0] * f).tolist() for key in ('el_h1', 'el_h2'))
+        result['clear_semi_diam_mm'] = [[a, b] for a, b in zip(front, back)]
+    return result
 
 
 def rule_names(F, t, spec):
